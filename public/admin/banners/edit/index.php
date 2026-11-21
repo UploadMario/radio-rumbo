@@ -11,7 +11,7 @@ $controller = new BannerController();
 $id = (int) ($_GET['id'] ?? $_POST['id'] ?? 0);
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
-    $controller->update(rr_default_content($rootPath), $id, $_POST);
+    $controller->update(rr_default_content($rootPath), $id, array_merge($_POST, ['_image_upload' => $_FILES['image'] ?? null]));
     return;
 }
 
