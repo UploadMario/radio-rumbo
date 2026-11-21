@@ -121,6 +121,28 @@ img {
     box-shadow: var(--shadow);
 }
 
+.public-banner-zone--carousel .splide {
+    width: 100%;
+}
+
+.public-banner-zone--carousel .splide__slide {
+    display: flex;
+    align-items: stretch;
+}
+
+.public-banner-zone--carousel .public-banner-card {
+    width: 100%;
+}
+
+.public-banner-zone--carousel .splide__arrow {
+    color: var(--color-bg-dark);
+    background: var(--color-primary-light);
+}
+
+.public-banner-zone--carousel .splide__pagination__page.is-active {
+    background: var(--color-primary);
+}
+
 .public-banner-card img,
 .banner-placeholder {
     width: 160px;

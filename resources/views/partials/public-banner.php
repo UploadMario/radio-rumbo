@@ -10,12 +10,15 @@ $filteredBanners = array_values(array_filter(
 ));
 ?>
 <?php if ($filteredBanners !== []): ?>
-    <section class="container public-banner-zone public-banner-<?= $e($bannerPosition) ?>">
-        <?php foreach (array_slice($filteredBanners, 0, 2) as $banner): ?>
+    <?php $hasCarousel = count($filteredBanners) > 1; ?>
+    <section class="container public-banner-zone public-banner-<?= $e($bannerPosition) ?><?= $hasCarousel ? ' public-banner-zone--carousel' : '' ?>"<?= $hasCarousel ? ' data-banner-carousel aria-label="Publicidad de Radio Rumbo"' : '' ?>>
+        <?php if ($hasCarousel): ?><div class="splide" role="region"><div class="splide__track"><ul class="splide__list"><?php endif; ?>
+        <?php foreach ($filteredBanners as $banner): ?>
             <?php $imagePath = (string) ($banner['image_path'] ?? ''); ?>
+            <?php if ($hasCarousel): ?><li class="splide__slide"><?php endif; ?>
             <article class="public-banner-card">
                 <?php if ($imagePath !== ''): ?>
-                    <img src="<?= $e($imagePath) ?>" alt="" loading="lazy">
+                    <img src="<?= $e($imagePath) ?>" alt="<?= $e((string) ($banner['title'] ?? 'Publicidad de Radio Rumbo')) ?>" loading="lazy">
                 <?php else: ?>
                     <div class="banner-placeholder" aria-hidden="true">R</div>
                 <?php endif; ?>
@@ -30,6 +33,8 @@ $filteredBanners = array_values(array_filter(
                     <?php endif; ?>
                 </div>
             </article>
+            <?php if ($hasCarousel): ?></li><?php endif; ?>
         <?php endforeach; ?>
+        <?php if ($hasCarousel): ?></ul></div></div><?php endif; ?>
     </section>
 <?php endif; ?>

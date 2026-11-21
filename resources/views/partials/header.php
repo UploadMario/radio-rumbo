@@ -22,7 +22,7 @@ $navItems = [
         </button>
         <nav class="main-nav" id="main-nav" aria-label="Navegación principal">
             <?php foreach ($navItems as $key => $item): ?>
-                <a class="<?= $active === $key ? 'is-active' : '' ?>" href="<?= $e($item['href']) ?>">
+                <a class="<?= $active === $key ? 'is-active' : '' ?>" href="<?= $e($item['href']) ?>"<?= $active === $key ? ' aria-current="page"' : '' ?>>
                     <?= $e($item['label']) ?>
                 </a>
             <?php endforeach; ?>
