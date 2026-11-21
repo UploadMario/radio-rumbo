@@ -14,6 +14,7 @@ use Dotenv\Dotenv;
 function rr_bootstrap(): string
 {
     $rootPath = dirname(__DIR__);
+    rr_security_headers();
     $autoloadPath = $rootPath . '/vendor/autoload.php';
 
     if (is_file($autoloadPath)) {
@@ -27,6 +28,19 @@ function rr_bootstrap(): string
     EnvironmentHelper::applyTimezone();
 
     return $rootPath;
+}
+
+/** Apply response headers that do not constrain configured media integrations. */
+function rr_security_headers(): void
+{
+    if (headers_sent()) {
+        return;
+    }
+
+    header('X-Content-Type-Options: nosniff');
+    header('X-Frame-Options: SAMEORIGIN');
+    header('Referrer-Policy: strict-origin-when-cross-origin');
+    header('Permissions-Policy: camera=(), microphone=(), geolocation=()');
 }
 
 /**
