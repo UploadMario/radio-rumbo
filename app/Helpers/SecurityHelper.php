@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Helpers;
 
+use App\Services\SessionService;
+
 final class SecurityHelper
 {
     public static function e(string $value): string
@@ -14,8 +16,7 @@ final class SecurityHelper
     public static function csrfToken(): string
     {
         if (session_status() !== PHP_SESSION_ACTIVE) {
-            EnvironmentHelper::configureSessionStorage();
-            session_start();
+            (new SessionService())->start();
         }
 
         if (empty($_SESSION['_csrf_token']) || !is_string($_SESSION['_csrf_token'])) {
@@ -28,8 +29,7 @@ final class SecurityHelper
     public static function verifyCsrfToken(string $token): bool
     {
         if (session_status() !== PHP_SESSION_ACTIVE) {
-            EnvironmentHelper::configureSessionStorage();
-            session_start();
+            (new SessionService())->start();
         }
 
         $sessionToken = $_SESSION['_csrf_token'] ?? '';

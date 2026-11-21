@@ -15,6 +15,13 @@ storage/logs/*
 !storage/logs/.gitkeep
 storage/rate-limit/*
 !storage/rate-limit/.gitkeep
+storage/e2e/*
+!storage/e2e/.gitkeep
+public/uploads/e2e/*
+!public/uploads/e2e/
+public/uploads/e2e/*
+!public/uploads/e2e/.gitkeep
+!public/uploads/e2e/.htaccess
 storage/sessions/*
 !storage/sessions/.gitkeep
 tmp/

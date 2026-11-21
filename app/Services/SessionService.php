@@ -15,6 +15,7 @@ final class SessionService
         }
 
         EnvironmentHelper::configureSessionStorage();
+        session_name(EnvironmentHelper::isE2e() ? 'RADIO_RUMBO_E2E_SESSION' : 'PHPSESSID');
 
         session_set_cookie_params([
             'lifetime' => 0,

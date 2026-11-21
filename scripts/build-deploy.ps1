@@ -129,6 +129,9 @@ function Copy-IncludedPath([string]$RelativePath) {
             }
 
             $relativeFile = $_.FullName.Substring($root.Length + 1)
+            if ($relativeFile -like 'public\uploads\e2e\*') {
+                return
+            }
             if ($RelativePath -eq "vendor" -and $developmentVendorPrefixes.Count -gt 0) {
                 $vendorPrefix = ($relativeFile -split '[\\/]')[1]
                 if ($developmentVendorPrefixes -contains $vendorPrefix) {
