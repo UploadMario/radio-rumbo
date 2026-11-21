@@ -21,8 +21,9 @@ final class E2eServerRouterTest extends TestCase
         $source = $this->routerSource();
 
         self::assertStringContainsString('return false;', $source);
-        $uploadsDirectoryGuard = "str_starts_with(\$normalizedPath, 'uploads/') && "
-            . 'is_dir(\$candidate)';
+        $uploadsDirectoryGuard = <<<'PHP'
+str_starts_with($normalizedPath, 'uploads/') && is_dir($candidate)
+PHP;
         self::assertStringContainsString($uploadsDirectoryGuard, $source);
         $oldBug = <<<'PHP'
 if ($candidate !== false && str_starts_with($candidate, $documentRoot . DIRECTORY_SEPARATOR)) {
