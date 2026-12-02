@@ -6,6 +6,7 @@ const baseURL = process.env.E2E_BASE_URL || `http://127.0.0.1:${e2ePort}`;
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: false,
+  workers: process.env.E2E_AUTH_REQUIRED === '1' ? 1 : undefined,
   forbidOnly: !!process.env.CI,
   retries: process.env.CI ? 2 : 0,
   reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],
