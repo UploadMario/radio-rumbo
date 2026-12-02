@@ -10,8 +10,8 @@ $rootPath = rr_bootstrap();
 $controller = new ContactController();
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
-    $controller->store(rr_default_content($rootPath), $_POST);
-    return;
+    header('Allow: GET, HEAD', true, 405);
+    exit;
 }
 
 $controller->index(rr_default_content($rootPath));
