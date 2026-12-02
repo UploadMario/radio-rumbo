@@ -30,6 +30,9 @@ $now = (new DateTimeImmutable('now', new DateTimeZone('America/Lima')))->format(
             </a>
         <?php endforeach; ?>
     </nav>
+    <p class="schedule-context" aria-live="polite">
+        Mostrando la programación de <?= $e((string) ($dayLabels[$selectedDay] ?? $selectedDay)) ?>.
+    </p>
     <div class="schedule-list public-schedule-list schedule-timeline">
         <?php if ($programs === []): ?>
             <article class="presentation-empty">

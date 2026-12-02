@@ -33,6 +33,7 @@ if ($facebookPluginUrl === '' && $facebookPageUrl !== '') {
             <iframe
                 class="facebook-embed-frame"
                 data-external-embed
+                aria-describedby="facebook-embed-description-<?= $e($facebookContext) ?>"
                 title="Publicaciones de Facebook de Radio Rumbo"
                 src="<?= $e($facebookPluginUrl) ?>"
                 width="500"
@@ -44,11 +45,11 @@ if ($facebookPluginUrl === '' && $facebookPageUrl !== '') {
                 loading="lazy"
                 referrerpolicy="no-referrer-when-downgrade"></iframe>
         </div>
-        <p class="embed-fallback">Si las publicaciones no se visualizan, puedes revisar la pagina oficial de Radio Rumbo en Facebook.</p>
+        <p id="facebook-embed-description-<?= $e($facebookContext) ?>" class="embed-fallback">Si las publicaciones no se visualizan, puedes revisar la página oficial de Radio Rumbo en Facebook.</p>
     <?php else: ?>
         <div class="facebook-fallback">
             <strong>Publicaciones no disponibles en este momento</strong>
-            <span>Las publicaciones de Facebook estaran disponibles cuando la integracion externa permita su visualizacion. Tambien puedes revisar la pagina oficial de Radio Rumbo.</span>
+            <span>Las publicaciones de Facebook estarán disponibles cuando la integración externa permita su visualización. También puedes revisar la página oficial de Radio Rumbo.</span>
         </div>
     <?php endif; ?>
 

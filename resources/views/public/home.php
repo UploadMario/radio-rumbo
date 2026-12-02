@@ -25,7 +25,7 @@ $coverage = is_string($station['coverage'] ?? null) ? $station['coverage'] : 'Va
             </div>
             <div class="hero-actions">
                 <button class="btn btn-primary" type="button" data-player-toggle>Escuchar en vivo</button>
-                <a class="btn btn-soft" href="/en-vivo/">Abrir En vivo</a>
+                <a class="btn btn-soft" href="/en-vivo/">Ver transmisión en vivo</a>
             </div>
             <article class="program-summary hero-program-card">
                 <span>Programa actual</span>
@@ -61,11 +61,6 @@ $coverage = is_string($station['coverage'] ?? null) ? $station['coverage'] : 'Va
         <span>Noticias</span>
         <strong>Publicaciones recientes</strong>
         <small>Actualidad desde Facebook</small>
-    </article>
-    <article>
-        <span>Transmisión</span>
-        <strong><?= $e($frequencyFm) ?> / <?= $e($frequencyAm) ?></strong>
-        <small>Audio, video y señal online</small>
     </article>
 </section>
 

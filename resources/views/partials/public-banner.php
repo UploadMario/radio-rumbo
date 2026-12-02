@@ -18,7 +18,7 @@ $filteredBanners = array_values(array_filter(
             <?php if ($hasCarousel): ?><li class="splide__slide"><?php endif; ?>
             <article class="public-banner-card">
                 <?php if ($imagePath !== ''): ?>
-                    <img src="<?= $e($imagePath) ?>" alt="<?= $e((string) ($banner['title'] ?? 'Publicidad de Radio Rumbo')) ?>" loading="lazy">
+                    <img src="<?= $e($imagePath) ?>" width="160" height="110" alt="<?= $e((string) ($banner['title'] ?? 'Publicidad de Radio Rumbo')) ?>" loading="lazy" decoding="async" fetchpriority="low">
                 <?php else: ?>
                     <div class="banner-placeholder" aria-hidden="true">R</div>
                 <?php endif; ?>
