@@ -12,7 +12,7 @@ return [
         'frequency_am' => '1560 AM',
         'stream_status' => 'En vivo',
         'stream_audio_url' => 'https://mediastreamm.com/8008/stream;',
-        'live_video_widget_url' => 'https://servilive.com/live-stream-video-widget/tvrumbo',
+        'live_video_widget_url' => 'https://live.teve.pro/player/?c=rumbotv&embed=1',
         'facebook_page_url' => 'https://www.facebook.com/radiorumboperu',
         'facebook_page_id' => '217453608287467',
         'facebook_page_plugin_url' => 'https://www.facebook.com/plugins/page.php?href=https%3A%2F%2Fwww.facebook.com%2Fradiorumboperu&tabs=timeline&width=500&height=650&small_header=false&adapt_container_width=true&hide_cover=false&show_facepile=true',
