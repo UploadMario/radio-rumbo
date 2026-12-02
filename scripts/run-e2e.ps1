@@ -11,6 +11,7 @@ $credentialPath = Join-Path $env:LOCALAPPDATA 'RadioRumbo\e2e-credentials.clixml
 $sensitiveEnvironmentNames = @(
     'E2E_SUPERADMIN_EMAIL', 'E2E_SUPERADMIN_PASSWORD',
     'E2E_ADMIN_EMAIL', 'E2E_ADMIN_PASSWORD',
+    'E2E_EDITORIAL_EMAIL', 'E2E_EDITORIAL_PASSWORD',
     'DB_USERNAME', 'DB_PASSWORD'
 )
 
@@ -34,7 +35,7 @@ if (-not (Test-Path -LiteralPath $playwright -PathType Leaf)) {
     throw 'No se encontró Playwright local. Ejecuta npm install.'
 }
 
-$required = @('E2E_SUPERADMIN_EMAIL', 'E2E_SUPERADMIN_PASSWORD', 'E2E_ADMIN_EMAIL', 'E2E_ADMIN_PASSWORD', 'DB_USERNAME', 'DB_PASSWORD')
+$required = @('E2E_SUPERADMIN_EMAIL', 'E2E_SUPERADMIN_PASSWORD', 'E2E_ADMIN_EMAIL', 'E2E_ADMIN_PASSWORD', 'E2E_EDITORIAL_EMAIL', 'E2E_EDITORIAL_PASSWORD', 'DB_USERNAME', 'DB_PASSWORD')
 foreach ($name in $required) {
     $value = [Environment]::GetEnvironmentVariable($name)
     if ([string]::IsNullOrWhiteSpace($value)) {

@@ -39,3 +39,18 @@ Mantén Radio Rumbo como un monolito PHP MVC server-rendered, seguro, mantenible
 - Trabaja directamente sobre el checkout existente sin descartar cambios. No hagas commit, push, rebase ni despliegue salvo solicitud explícita.
 - Evita cambios ajenos al alcance y comandos destructivos.
 - Al finalizar informa archivos modificados, validaciones reales, bloqueos y pendientes.
+
+## Flujo incremental 04E.2
+
+- Trabaja en unidades pequeñas, coherentes y verificables.
+- Valida, documenta y revisa cada unidad antes de consolidarla.
+- Usa staging selectivo y commits Conventional Commits descriptivos; no publiques cambios sensibles mientras falten pruebas esenciales.
+- Tras cada commit autorizado, inspecciona los commits salientes respecto a `origin/main` antes de publicar.
+- Continúa con el siguiente objetivo independiente sin repetir auditorías ya cerradas.
+
+## Alcance 04E.1
+
+- Facebook oficial es la fuente institucional pública vigente; no habilites RSS, RSS2JSON ni scraping sin autorización verificable.
+- El CRUD de noticias se conserva, pero su exposición pública queda deshabilitada hasta autorización específica.
+- La matriz de roles acordada está en `docs/product/permissions-matrix.md`; cualquier rol Editorial debe validarse en servidor y con pruebas antes de habilitarse.
+- No ejecutes migraciones, seeders nuevos ni cambios de credenciales durante la reconciliación documental.
