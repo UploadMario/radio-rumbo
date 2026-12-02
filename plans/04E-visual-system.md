@@ -116,6 +116,14 @@ El bloque histórico de Noticias automáticas se conserva únicamente como regis
 - La migración Editorial es aditiva, conserva IDs/relaciones y recrea el CHECK de roles; no se ejecutó sobre ninguna base.
 - Validación local: PHPUnit 83/143, PHPStan 0, PHPCS aprobado, Vite correcto, sintaxis PHP correcta y `git diff --check` aprobado. Playwright autenticado permanece pendiente de ejecución desde PowerShell del propietario.
 
+### Correcciones de revisión técnica independiente (2026-12-02)
+
+- `SessionService` revalida el usuario activo y su rol vigente mediante `User::findActiveById()` en cada solicitud (con caché únicamente dentro de la instancia de la solicitud); cuentas archivadas, inexistentes o con roles desconocidos pierden acceso inmediatamente.
+- Publicidad/Contacto dejó de aceptar POST internos y responde `405 Allow: GET, HEAD`; se conservaron únicamente canales institucionales configurados.
+- Dashboard consulta métricas solo después de comprobar permisos y omite enlaces restringidos del HTML.
+- `prepare-e2e.php` conserva credenciales literalmente, exige privilegios SQL verificables, valida las tres cuentas y limita el modo actualización a MySQL local E2E.
+- Validación nueva: PHPUnit 84/147, PHPStan 0, PHPCS aprobado, sintaxis PHP/PowerShell correcta y `git diff --check` aprobado. Playwright autenticado y migración real siguen pendientes por depender de DPAPI/base E2E.
+
 ## Validación
 
 Se registrarán aquí únicamente ejecuciones realizadas durante esta fase. La regresión administrativa 81/81 pertenece a una ejecución del propietario y no se atribuirá a Codex.
