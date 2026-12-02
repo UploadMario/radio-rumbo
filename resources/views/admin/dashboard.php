@@ -70,10 +70,10 @@ $stats = [
         <div><span class="panel-kicker">Módulos</span><h2>Administración de contenidos</h2></div>
     </div>
     <div class="module-links">
-        <a href="/admin/news/"><strong>Noticias</strong><span>Crear, editar y publicar</span></a>
-        <a href="/admin/programs/"><strong>Programación</strong><span>Gestionar horarios</span></a>
-        <a href="/admin/team/"><strong>Equipo</strong><span>Gestionar integrantes</span></a>
-        <a href="/admin/banners/"><strong>Banners</strong><span>Gestionar promociones</span></a>
-        <a href="/admin/urgent-notices/"><strong>Avisos urgentes</strong><span>Gestionar comunicados</span></a>
+        <?php if (\App\Models\Role::can((string) ($user['role'] ?? ''), \App\Models\Role::PERMISSION_NEWS)): ?><a href="/admin/news/"><strong>Noticias</strong><span>Crear, editar y publicar</span></a><?php endif; ?>
+        <?php if (\App\Models\Role::can((string) ($user['role'] ?? ''), \App\Models\Role::PERMISSION_PROGRAMS)): ?><a href="/admin/programs/"><strong>Programación</strong><span>Gestionar horarios</span></a><?php endif; ?>
+        <?php if (\App\Models\Role::can((string) ($user['role'] ?? ''), \App\Models\Role::PERMISSION_TEAM)): ?><a href="/admin/team/"><strong>Equipo</strong><span>Gestionar integrantes</span></a><?php endif; ?>
+        <?php if (\App\Models\Role::can((string) ($user['role'] ?? ''), \App\Models\Role::PERMISSION_BANNERS)): ?><a href="/admin/banners/"><strong>Banners</strong><span>Gestionar promociones</span></a><?php endif; ?>
+        <?php if (\App\Models\Role::can((string) ($user['role'] ?? ''), \App\Models\Role::PERMISSION_NOTICES)): ?><a href="/admin/urgent-notices/"><strong>Avisos urgentes</strong><span>Gestionar comunicados</span></a><?php endif; ?>
     </div>
 </section>
