@@ -90,7 +90,7 @@ Usar PHP 8.1 o superior y confirmar estas extensiones:
 Configurar en `.env` o en tabla `settings`:
 
 - `STREAM_AUDIO_URL`: `https://mediastreamm.com/8008/stream;`
-- `LIVE_VIDEO_WIDGET_URL`: `https://servilive.com/live-stream-video-widget/tvrumbo`
+- `LIVE_VIDEO_WIDGET_URL`: `https://live.teve.pro/player/?c=rumbotv&embed=1`
 - `FACEBOOK_PAGE_URL`: `https://www.facebook.com/radiorumboperu`
 - `FACEBOOK_PAGE_ID`: `217453608287467`
 - `FACEBOOK_PAGE_PLUGIN_URL`: iframe oficial del plugin de página.
