@@ -29,7 +29,7 @@ $filteredBanners = array_values(array_filter(
                         <p><?= $e((string) $banner['subtitle']) ?></p>
                     <?php endif; ?>
                     <?php if ((string) ($banner['link_url'] ?? '') !== ''): ?>
-                        <a class="btn btn-primary" href="<?= $e((string) $banner['link_url']) ?>" target="_blank" rel="noopener noreferrer">Ver mas</a>
+                        <a class="btn btn-primary" href="<?= $e((string) $banner['link_url']) ?>" target="_blank" rel="noopener noreferrer">Ver más</a>
                     <?php endif; ?>
                 </div>
             </article>

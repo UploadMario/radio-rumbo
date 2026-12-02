@@ -94,7 +94,6 @@ function rr_active_notices(): array
 function rr_render_public(string $page, string $title, string $active): void
 {
     $rootPath = rr_bootstrap();
-
     View::render('layouts.public', [
         'active' => $active,
         'contentView' => $page,

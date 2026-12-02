@@ -133,6 +133,81 @@ test('navegación pública mantiene estados accesibles en móvil y escritorio', 
   expect(errors).toEqual([]);
 });
 
+test('los controles compartidos muestran foco y estado deshabilitado', async ({ page }) => {
+  await page.goto('/podcasts/', { waitUntil: 'domcontentloaded' });
+  const disabled = await page.evaluate(() => {
+    const element = document.createElement('button');
+    element.className = 'btn';
+    element.disabled = true;
+    document.body.append(element);
+    const styles = getComputedStyle(element);
+    return { cursor: styles.cursor, opacity: styles.opacity, boxShadow: styles.boxShadow };
+  });
+  expect(disabled).toEqual({ cursor: 'not-allowed', opacity: '0.58', boxShadow: 'none' });
+
+  await page.goto('/publicidad-contacto/', { waitUntil: 'domcontentloaded' });
+  const button = page.locator('.service-card .btn').first();
+  await button.focus();
+  const focusStyles = await button.evaluate((element) => {
+    const computed = getComputedStyle(element);
+    return { boxShadow: computed.boxShadow, outline: computed.outlineStyle };
+  });
+  expect(focusStyles.boxShadow).not.toBe('none');
+  expect(focusStyles.outline).toBe('none');
+});
+
+test('el selector de programación conserva foco visible', async ({ page }) => {
+  await page.goto('/programacion/', { waitUntil: 'domcontentloaded' });
+  const dayLink = page.locator('.schedule-day-filter a').first();
+  await dayLink.focus();
+  const focusStyles = await dayLink.evaluate((element) => {
+    const computed = getComputedStyle(element);
+    return { boxShadow: computed.boxShadow, outline: computed.outlineStyle };
+  });
+  expect(focusStyles.boxShadow).not.toBe('none');
+  expect(focusStyles.outline).toBe('none');
+});
+
+test('QA público mantiene reflow a 320px y contraste de controles', async ({ page }) => {
+  await page.setViewportSize({ width: 320, height: 800 });
+  const calculateRatio = (foreground, background) => {
+    const parse = (value) => value.match(/[\d.]+/g).slice(0, 3).map(Number).map((channel) => {
+      const normalized = channel / 255;
+      return normalized <= 0.03928 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+    });
+    const [r1, g1, b1] = parse(foreground);
+    const [r2, g2, b2] = parse(background);
+    const l1 = 0.2126 * r1 + 0.7152 * g1 + 0.0722 * b1;
+    const l2 = 0.2126 * r2 + 0.7152 * g2 + 0.0722 * b2;
+    return (Math.max(l1, l2) + 0.05) / (Math.min(l1, l2) + 0.05);
+  };
+
+  for (const route of publicRoutes) {
+    await page.goto(route.path, { waitUntil: 'domcontentloaded' });
+    const result = await page.evaluate((ratioFunction) => {
+      const visible = (element) => {
+        const rect = element.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0 && getComputedStyle(element).visibility !== 'hidden';
+      };
+      const controls = [...document.querySelectorAll('a, button, input[type="range"]')].filter(visible);
+      const failures = controls.flatMap((element) => {
+        const styles = getComputedStyle(element);
+        const backgroundChannels = styles.backgroundColor.match(/[\d.]+/g) || [];
+        const backgroundAlpha = backgroundChannels.length > 3 ? Number(backgroundChannels[3]) : 1;
+        if (styles.backgroundColor === 'rgba(0, 0, 0, 0)' || styles.backgroundColor === 'transparent' || backgroundAlpha < 0.95) return [];
+        const ratio = Function(`return (${ratioFunction})`)()(styles.color, styles.backgroundColor);
+        return ratio < 4.5 ? [{ text: element.textContent?.trim().slice(0, 40), ratio }] : [];
+      });
+      return {
+        overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+        failures,
+      };
+    }, calculateRatio.toString());
+    expect(result.overflow, `Overflow a 320px en ${route.path}`).toBe(false);
+    expect(result.failures, `Contraste insuficiente en ${route.path}`).toEqual([]);
+  }
+});
+
 test('dashboard administrativo exige sesión', async ({ page }) => {
   const response = await page.goto('/admin/dashboard/', { waitUntil: 'domcontentloaded' });
   expect(response?.status()).toBeLessThan(400);

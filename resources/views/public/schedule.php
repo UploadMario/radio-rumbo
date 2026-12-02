@@ -14,7 +14,7 @@ $now = (new DateTimeImmutable('now', new DateTimeZone('America/Lima')))->format(
     <p>Consulta los programas, horarios y voces que acompañan la señal de Radio Rumbo.</p>
     <div class="schedule-global-actions">
         <button class="btn btn-primary" type="button" data-player-toggle>Escuchar en vivo</button>
-        <a class="btn btn-soft" href="/en-vivo/">Ver cabina</a>
+        <a class="btn btn-soft schedule-live-link" href="/en-vivo/">Ver cabina</a>
     </div>
 </section>
 <section class="container schedule-page">

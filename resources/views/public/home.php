@@ -5,6 +5,7 @@ declare(strict_types=1);
 $schedule = is_array($mock['today_schedule'] ?? null) ? $mock['today_schedule'] : [];
 $team = is_array($mock['team'] ?? null) ? $mock['team'] : [];
 $facebookUrl = is_string($station['facebook_page_url'] ?? null) ? $station['facebook_page_url'] : '';
+$videoUrl = is_string($station['live_video_widget_url'] ?? null) ? $station['live_video_widget_url'] : '';
 $nextProgram = is_array($mock['next_program'] ?? null) ? $mock['next_program'] : null;
 $about = is_string($station['about'] ?? null) ? $station['about'] : '';
 $history = is_string($station['history'] ?? null) ? $station['history'] : '';
@@ -47,11 +48,6 @@ $coverage = is_string($station['coverage'] ?? null) ? $station['coverage'] : 'Va
 </section>
 
 <section class="container broadcast-now" aria-label="Ahora en Radio Rumbo">
-    <article>
-        <span>Ahora al aire</span>
-        <strong><?= $e((string) ($currentProgram['name'] ?? 'Programación en pausa')) ?></strong>
-        <small><?= $e((string) ($currentProgram['schedule'] ?? 'Horario por confirmar')) ?></small>
-    </article>
     <article>
         <span>Siguiente</span>
         <strong><?= $e((string) ($nextProgram['name'] ?? 'Sin próximo programa')) ?></strong>
@@ -137,7 +133,8 @@ $coverage = is_string($station['coverage'] ?? null) ? $station['coverage'] : 'Va
 <section class="container team-strip">
     <?php foreach (array_slice($team, 0, 4) as $member): ?>
         <article class="person-card">
-            <div class="avatar-placeholder"><?= $e(strtoupper(substr((string) $member['name'], 0, 1))) ?></div>
+            <?php $memberName = (string) ($member['name'] ?? 'Radio Rumbo'); $memberInitialName = trim((string) preg_replace('/^\s*\[DEMO\]\s*/i', '', $memberName)); ?>
+            <div class="avatar-placeholder"><?= $e(strtoupper(substr($memberInitialName !== '' ? $memberInitialName : $memberName, 0, 1))) ?></div>
             <h3><?= $e((string) $member['name']) ?></h3>
             <p><?= $e((string) $member['role']) ?></p>
         </article>
