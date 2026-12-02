@@ -6,6 +6,8 @@ namespace App\Controllers\Admin;
 
 use App\Core\View;
 use App\Helpers\SecurityHelper;
+use App\Middleware\RoleMiddleware;
+use App\Models\Role;
 use App\Services\NewsService;
 use App\Services\SessionService;
 use Throwable;
@@ -173,6 +175,11 @@ final class NewsController
 
         if ($user === null) {
             $this->redirect('/admin/login/');
+        }
+
+        if (!RoleMiddleware::can($user['role'], Role::PERMISSION_NEWS)) {
+            http_response_code(403);
+            exit;
         }
 
         return $user;

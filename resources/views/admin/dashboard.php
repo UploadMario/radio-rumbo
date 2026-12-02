@@ -5,7 +5,6 @@ declare(strict_types=1);
 $newsCounts = is_array($newsCounts ?? null) ? $newsCounts : ['total' => 0, 'published' => 0, 'draft' => 0];
 $programCount = (int) ($programCount ?? 0);
 $teamCount = (int) ($teamCount ?? 0);
-$newMessages = (int) ($newMessages ?? 0);
 $activeBanners = (int) ($activeBanners ?? 0);
 $activeNotices = (int) ($activeNotices ?? 0);
 $user = is_array($user ?? null) ? $user : ['name' => 'Admin', 'role' => 'Admin'];
@@ -13,7 +12,6 @@ $stats = [
     ['label' => 'Noticias publicadas', 'value' => (string) ($newsCounts['published'] ?? 0), 'hint' => 'Contenido visible'],
     ['label' => 'Programas activos', 'value' => (string) $programCount, 'hint' => 'En programación'],
     ['label' => 'Integrantes activos', 'value' => (string) $teamCount, 'hint' => 'Equipo publicado'],
-    ['label' => 'Mensajes nuevos', 'value' => (string) $newMessages, 'hint' => 'Requieren revisión'],
 ];
 ?>
 <header class="admin-topbar dashboard-header">
@@ -47,12 +45,11 @@ $stats = [
             <div><span class="panel-kicker">Trabajo diario</span><h2>Acciones rápidas</h2></div>
         </div>
         <div class="quick-admin dashboard-actions">
-            <a class="btn btn-primary" href="/admin/news/create/">Nueva noticia</a>
-            <a class="btn btn-soft admin-soft" href="/admin/programs/create/">Nuevo programa</a>
-            <a class="btn btn-soft admin-soft" href="/admin/team/create/">Nuevo integrante</a>
-            <a class="btn btn-soft admin-soft" href="/admin/banners/create/">Nuevo banner</a>
-            <a class="btn btn-soft admin-soft" href="/admin/urgent-notices/create/">Nuevo aviso</a>
-            <a class="btn btn-soft admin-soft" href="/admin/messages/">Revisar mensajes</a>
+            <?php if (\App\Models\Role::can((string) ($user['role'] ?? ''), \App\Models\Role::PERMISSION_NEWS)): ?><a class="btn btn-primary" href="/admin/news/create/">Nueva noticia</a><?php endif; ?>
+            <?php if (\App\Models\Role::can((string) ($user['role'] ?? ''), \App\Models\Role::PERMISSION_PROGRAMS)): ?><a class="btn btn-soft admin-soft" href="/admin/programs/create/">Nuevo programa</a><?php endif; ?>
+            <?php if (\App\Models\Role::can((string) ($user['role'] ?? ''), \App\Models\Role::PERMISSION_TEAM)): ?><a class="btn btn-soft admin-soft" href="/admin/team/create/">Nuevo integrante</a><?php endif; ?>
+            <?php if (\App\Models\Role::can((string) ($user['role'] ?? ''), \App\Models\Role::PERMISSION_BANNERS)): ?><a class="btn btn-soft admin-soft" href="/admin/banners/create/">Nuevo banner</a><?php endif; ?>
+            <?php if (\App\Models\Role::can((string) ($user['role'] ?? ''), \App\Models\Role::PERMISSION_NOTICES)): ?><a class="btn btn-soft admin-soft" href="/admin/urgent-notices/create/">Nuevo aviso</a><?php endif; ?>
         </div>
     </article>
 
@@ -76,7 +73,6 @@ $stats = [
         <a href="/admin/news/"><strong>Noticias</strong><span>Crear, editar y publicar</span></a>
         <a href="/admin/programs/"><strong>Programación</strong><span>Gestionar horarios</span></a>
         <a href="/admin/team/"><strong>Equipo</strong><span>Gestionar integrantes</span></a>
-        <a href="/admin/messages/"><strong>Mensajes</strong><span>Revisar consultas</span></a>
         <a href="/admin/banners/"><strong>Banners</strong><span>Gestionar promociones</span></a>
         <a href="/admin/urgent-notices/"><strong>Avisos urgentes</strong><span>Gestionar comunicados</span></a>
     </div>

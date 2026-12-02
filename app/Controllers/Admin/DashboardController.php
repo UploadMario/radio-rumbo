@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Controllers\Admin;
 
 use App\Core\View;
+use App\Models\Role;
 use App\Services\BannerService;
-use App\Services\ContactMessageService;
 use App\Services\NewsService;
 use App\Services\ProgramService;
 use App\Services\SessionService;
@@ -21,7 +21,6 @@ final class DashboardController
         private ?NewsService $news = null,
         private ?ProgramService $programs = null,
         private ?TeamService $team = null,
-        private ?ContactMessageService $messages = null,
         private ?BannerService $banners = null,
         private ?UrgentNoticeService $notices = null
     ) {
@@ -34,9 +33,18 @@ final class DashboardController
     {
         $user = $this->requireUser();
 
+        $canNews = Role::can($user['role'], Role::PERMISSION_NEWS);
+        $canPrograms = Role::can($user['role'], Role::PERMISSION_PROGRAMS);
+        $canTeam = Role::can($user['role'], Role::PERMISSION_TEAM);
+        $canBanners = Role::can($user['role'], Role::PERMISSION_BANNERS);
+        $canNotices = Role::can($user['role'], Role::PERMISSION_NOTICES);
+
         try {
             $counts = $this->newsService()->counts();
         } catch (Throwable) {
+            $counts = ['total' => 0, 'published' => 0, 'draft' => 0];
+        }
+        if (!$canNews) {
             $counts = ['total' => 0, 'published' => 0, 'draft' => 0];
         }
 
@@ -45,17 +53,17 @@ final class DashboardController
         } catch (Throwable) {
             $programCount = 0;
         }
+        if (!$canPrograms) {
+            $programCount = 0;
+        }
 
         try {
             $teamCount = $this->teamService()->activeCount();
         } catch (Throwable) {
             $teamCount = 0;
         }
-
-        try {
-            $newMessages = $this->messageService()->newCount();
-        } catch (Throwable) {
-            $newMessages = 0;
+        if (!$canTeam) {
+            $teamCount = 0;
         }
 
         try {
@@ -63,10 +71,16 @@ final class DashboardController
         } catch (Throwable) {
             $bannerCount = 0;
         }
+        if (!$canBanners) {
+            $bannerCount = 0;
+        }
 
         try {
             $noticeCount = $this->noticeService()->activeCount();
         } catch (Throwable) {
+            $noticeCount = 0;
+        }
+        if (!$canNotices) {
             $noticeCount = 0;
         }
 
@@ -76,7 +90,6 @@ final class DashboardController
             'mock' => $mock,
             'activeBanners' => $bannerCount,
             'activeNotices' => $noticeCount,
-            'newMessages' => $newMessages,
             'newsCounts' => $counts,
             'pageTitle' => 'Radio Rumbo - Panel Administrativo',
             'programCount' => $programCount,
@@ -134,15 +147,6 @@ final class DashboardController
         }
 
         return $this->team;
-    }
-
-    private function messageService(): ContactMessageService
-    {
-        if (!$this->messages instanceof ContactMessageService) {
-            $this->messages = new ContactMessageService();
-        }
-
-        return $this->messages;
     }
 
     private function bannerService(): BannerService
