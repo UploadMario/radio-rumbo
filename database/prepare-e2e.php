@@ -29,6 +29,15 @@ $env = static function (string $key, string $default = ''): string {
 
     return $default;
 };
+$rawEnv = static function (string $key): string {
+    foreach ([getenv($key), $_ENV[$key] ?? null, $_SERVER[$key] ?? null] as $value) {
+        if (is_string($value)) {
+            return $value;
+        }
+    }
+
+    return '';
+};
 
 $appEnvironment = strtolower($env('APP_ENV'));
 $databaseName = $env('DB_DATABASE');
@@ -65,6 +74,7 @@ foreach ($required as $key) {
 try {
     $pdo = Database::connection();
     $connectedDatabase = $pdo->query('SELECT DATABASE()')->fetchColumn();
+    $grants = $pdo->query('SHOW GRANTS')->fetchAll(PDO::FETCH_COLUMN);
 } catch (Throwable) {
     fwrite(STDERR, "No se pudo conectar a la base E2E. Verifica MySQL/MariaDB y las variables externas.\n");
     exit(1);
@@ -72,6 +82,10 @@ try {
 
 if ($connectedDatabase !== 'radio_rumbo_e2e') {
     fwrite(STDERR, "Abortado: la conexión no apunta a radio_rumbo_e2e.\n");
+    exit(1);
+}
+if ($grants === []) {
+    fwrite(STDERR, "Abortado: no se pudieron verificar los privilegios SQL E2E.\n");
     exit(1);
 }
 
@@ -102,8 +116,8 @@ if ($updateMode) {
         }
 
         $roleId = $pdo->query("SELECT id FROM roles WHERE name = 'Editorial' LIMIT 1")->fetchColumn();
-        $userCheck = $pdo->prepare('SELECT id, role_id, status FROM users WHERE email = :email LIMIT 1');
-        $userCheck->execute(['email' => $env('E2E_EDITORIAL_EMAIL')]);
+        $userCheck = $pdo->prepare('SELECT id, role_id, status, password_hash FROM users WHERE email = :email LIMIT 1');
+        $userCheck->execute(['email' => $rawEnv('E2E_EDITORIAL_EMAIL')]);
         $existing = $userCheck->fetch(PDO::FETCH_ASSOC);
         if ($existing === false) {
             $insert = $pdo->prepare(
@@ -113,12 +127,31 @@ if ($updateMode) {
             $insert->execute([
                 'role_id' => (int) $roleId,
                 'name' => 'E2E Editorial',
-                'email' => $env('E2E_EDITORIAL_EMAIL'),
-                'password_hash' => password_hash($env('E2E_EDITORIAL_PASSWORD'), PASSWORD_DEFAULT),
+                'email' => $rawEnv('E2E_EDITORIAL_EMAIL'),
+                'password_hash' => password_hash($rawEnv('E2E_EDITORIAL_PASSWORD'), PASSWORD_DEFAULT),
                 'status' => 'active',
             ]);
         } elseif ((int) $existing['role_id'] !== (int) $roleId || $existing['status'] !== 'active') {
             throw new RuntimeException('La cuenta Editorial existente no coincide; no se reasigna ni modifica automáticamente.');
+        }
+
+        $fixtures = [
+            ['email' => 'E2E_SUPERADMIN_EMAIL', 'password' => 'E2E_SUPERADMIN_PASSWORD', 'role' => 'Super Admin'],
+            ['email' => 'E2E_ADMIN_EMAIL', 'password' => 'E2E_ADMIN_PASSWORD', 'role' => 'Admin'],
+            ['email' => 'E2E_EDITORIAL_EMAIL', 'password' => 'E2E_EDITORIAL_PASSWORD', 'role' => 'Editorial'],
+        ];
+        $verify = $pdo->prepare(
+            'SELECT users.password_hash, users.status, roles.name AS role
+             FROM users INNER JOIN roles ON roles.id = users.role_id
+             WHERE users.email = :email LIMIT 1'
+        );
+        foreach ($fixtures as $fixture) {
+            $verify->execute(['email' => $rawEnv($fixture['email'])]);
+            $account = $verify->fetch(PDO::FETCH_ASSOC);
+            if (!is_array($account) || $account['status'] !== 'active' || $account['role'] !== $fixture['role']
+                || !password_verify($rawEnv($fixture['password']), (string) $account['password_hash'])) {
+                throw new RuntimeException('Una cuenta E2E no coincide con su rol o credencial; no se modifica automáticamente.');
+            }
         }
     } catch (Throwable $exception) {
         fwrite(STDERR, "No se pudo actualizar la base E2E de forma segura: " . $exception->getMessage() . "\n");
@@ -214,9 +247,9 @@ try {
     );
 
     $fixtures = [
-        ['role' => $roles[0], 'name' => 'E2E Super Admin', 'email' => $env('E2E_SUPERADMIN_EMAIL'), 'password' => $env('E2E_SUPERADMIN_PASSWORD')],
-        ['role' => $roles[1], 'name' => 'E2E Admin', 'email' => $env('E2E_ADMIN_EMAIL'), 'password' => $env('E2E_ADMIN_PASSWORD')],
-        ['role' => $roles[2], 'name' => 'E2E Editorial', 'email' => $env('E2E_EDITORIAL_EMAIL'), 'password' => $env('E2E_EDITORIAL_PASSWORD')],
+        ['role' => $roles[0], 'name' => 'E2E Super Admin', 'email' => $rawEnv('E2E_SUPERADMIN_EMAIL'), 'password' => $rawEnv('E2E_SUPERADMIN_PASSWORD')],
+        ['role' => $roles[1], 'name' => 'E2E Admin', 'email' => $rawEnv('E2E_ADMIN_EMAIL'), 'password' => $rawEnv('E2E_ADMIN_PASSWORD')],
+        ['role' => $roles[2], 'name' => 'E2E Editorial', 'email' => $rawEnv('E2E_EDITORIAL_EMAIL'), 'password' => $rawEnv('E2E_EDITORIAL_PASSWORD')],
     ];
 
     foreach ($fixtures as $fixture) {
