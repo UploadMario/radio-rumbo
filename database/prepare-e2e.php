@@ -6,6 +6,7 @@ use App\Core\Database;
 use Dotenv\Dotenv;
 
 $rootPath = dirname(__DIR__);
+$updateMode = in_array('--update', $argv ?? [], true);
 $autoloadPath = $rootPath . '/vendor/autoload.php';
 
 if (!is_file($autoloadPath)) {
@@ -31,9 +32,15 @@ $env = static function (string $key, string $default = ''): string {
 
 $appEnvironment = strtolower($env('APP_ENV'));
 $databaseName = $env('DB_DATABASE');
+$databaseHost = $env('DB_HOST', '127.0.0.1');
 
 if ($appEnvironment !== 'e2e' || $databaseName !== 'radio_rumbo_e2e') {
     fwrite(STDERR, "Abortado: el preparador exige APP_ENV=e2e y DB_DATABASE=radio_rumbo_e2e.\n");
+    exit(1);
+}
+
+if (!in_array($databaseHost, ['127.0.0.1', 'localhost'], true)) {
+    fwrite(STDERR, "Abortado: el preparador solo admite MySQL local para E2E.\n");
     exit(1);
 }
 
@@ -42,6 +49,10 @@ $required = [
     'E2E_SUPERADMIN_PASSWORD',
     'E2E_ADMIN_EMAIL',
     'E2E_ADMIN_PASSWORD',
+    'E2E_EDITORIAL_EMAIL',
+    'E2E_EDITORIAL_PASSWORD',
+    'DB_USERNAME',
+    'DB_PASSWORD',
 ];
 
 foreach ($required as $key) {
@@ -65,9 +76,57 @@ if ($connectedDatabase !== 'radio_rumbo_e2e') {
 }
 
 $tables = $pdo->query('SHOW TABLES')->fetchAll(\PDO::FETCH_COLUMN);
-if ($tables !== []) {
+if ($tables !== [] && !$updateMode) {
     fwrite(STDERR, "Abortado: radio_rumbo_e2e no está vacía; no se ejecutan escrituras destructivas ni se reutiliza una base poblada.\n");
     exit(1);
+}
+
+if ($updateMode) {
+    try {
+        foreach (['roles', 'users'] as $table) {
+            if (!in_array($table, $tables, true)) {
+                throw new RuntimeException("Falta la tabla {$table}.");
+            }
+        }
+
+        $check = $pdo->prepare('SELECT COUNT(*) FROM roles WHERE name = :name');
+        $check->execute(['name' => 'Editorial']);
+        if ((int) $check->fetchColumn() === 0) {
+            try {
+                $pdo->prepare('INSERT INTO roles (name) VALUES (:name)')->execute(['name' => 'Editorial']);
+            } catch (Throwable) {
+                $pdo->exec('ALTER TABLE roles DROP CONSTRAINT chk_roles_name');
+                $pdo->exec("ALTER TABLE roles ADD CONSTRAINT chk_roles_name CHECK (name IN ('Super Admin', 'Admin', 'Editorial'))");
+                $pdo->prepare('INSERT INTO roles (name) VALUES (:name)')->execute(['name' => 'Editorial']);
+            }
+        }
+
+        $roleId = $pdo->query("SELECT id FROM roles WHERE name = 'Editorial' LIMIT 1")->fetchColumn();
+        $userCheck = $pdo->prepare('SELECT id, role_id, status FROM users WHERE email = :email LIMIT 1');
+        $userCheck->execute(['email' => $env('E2E_EDITORIAL_EMAIL')]);
+        $existing = $userCheck->fetch(PDO::FETCH_ASSOC);
+        if ($existing === false) {
+            $insert = $pdo->prepare(
+                'INSERT INTO users (role_id, name, email, password_hash, status)
+                 VALUES (:role_id, :name, :email, :password_hash, :status)'
+            );
+            $insert->execute([
+                'role_id' => (int) $roleId,
+                'name' => 'E2E Editorial',
+                'email' => $env('E2E_EDITORIAL_EMAIL'),
+                'password_hash' => password_hash($env('E2E_EDITORIAL_PASSWORD'), PASSWORD_DEFAULT),
+                'status' => 'active',
+            ]);
+        } elseif ((int) $existing['role_id'] !== (int) $roleId || $existing['status'] !== 'active') {
+            throw new RuntimeException('La cuenta Editorial existente no coincide; no se reasigna ni modifica automáticamente.');
+        }
+    } catch (Throwable $exception) {
+        fwrite(STDERR, "No se pudo actualizar la base E2E de forma segura: " . $exception->getMessage() . "\n");
+        exit(1);
+    }
+
+    echo "Base E2E actualizada sin modificar usuarios existentes.\n";
+    exit(0);
 }
 
 $splitSqlStatements = static function (string $sql): array {
@@ -147,7 +206,7 @@ try {
     // schema.sql representa el esquema final; las migraciones historicas ya estan reflejadas.
     $executeSqlFile($pdo, $rootPath . '/database/seed.sql', 'seed.sql');
 
-    $roles = ['Super Admin', 'Admin'];
+    $roles = ['Super Admin', 'Admin', 'Editorial'];
     $roleStatement = $pdo->prepare('SELECT id FROM roles WHERE name = :name LIMIT 1');
     $userStatement = $pdo->prepare(
         'INSERT INTO users (role_id, name, email, password_hash, status)
@@ -157,6 +216,7 @@ try {
     $fixtures = [
         ['role' => $roles[0], 'name' => 'E2E Super Admin', 'email' => $env('E2E_SUPERADMIN_EMAIL'), 'password' => $env('E2E_SUPERADMIN_PASSWORD')],
         ['role' => $roles[1], 'name' => 'E2E Admin', 'email' => $env('E2E_ADMIN_EMAIL'), 'password' => $env('E2E_ADMIN_PASSWORD')],
+        ['role' => $roles[2], 'name' => 'E2E Editorial', 'email' => $env('E2E_EDITORIAL_EMAIL'), 'password' => $env('E2E_EDITORIAL_PASSWORD')],
     ];
 
     foreach ($fixtures as $fixture) {

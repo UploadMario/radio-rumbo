@@ -23,7 +23,8 @@ test.describe('autenticación administrativa E2E', () => {
     await page.locator('input[name="password"]').fill(credentials.superAdminPassword);
     await page.locator('form[action="/admin/login/"]').locator('button[type="submit"]').click();
     await expect(page).toHaveURL(/\/admin\/dashboard\/?$/);
-    await page.goto('/admin/settings/');
+    const response = await page.goto('/admin/settings/');
+    expect(response?.status()).toBe(200);
     await expect(page.locator('button[type="submit"]')).toBeEnabled();
   });
 
@@ -39,14 +40,16 @@ test.describe('autenticación administrativa E2E', () => {
     await expect(errorAlert).not.toContainText(/sql|pdo|password|exception|stack trace/i);
   });
 
-  test('Admin no puede editar configuración', async ({ page }) => {
+  test('Admin recibe 403 y no obtiene configuración protegida', async ({ page }) => {
     await page.goto('/admin/login/');
     await page.locator('input[name="identifier"]').fill(credentials.adminEmail);
     await page.locator('input[name="password"]').fill(credentials.adminPassword);
     await page.locator('form[action="/admin/login/"]').locator('button[type="submit"]').click();
-    await page.goto('/admin/settings/');
-    await expect(page.locator('button[type="submit"]')).toBeDisabled();
-    await expect(page.locator('text=Vista de solo lectura')).toBeVisible();
+    const response = await page.goto('/admin/settings/');
+    expect(response?.status()).toBe(403);
+    await expect(page.locator('button[type="submit"]')).toHaveCount(0);
+    await expect(page.locator('text=Vista de solo lectura')).toHaveCount(0);
+    await expect(page.locator('text=STREAM_AUDIO_URL')).toHaveCount(0);
   });
 
   test('logout invalida la sesión y protege el dashboard', async ({ page }) => {
