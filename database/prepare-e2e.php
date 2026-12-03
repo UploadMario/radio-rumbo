@@ -2,8 +2,6 @@
 
 declare(strict_types=1);
 
-use App\Core\Database;
-use Dotenv\Dotenv;
 
 $rootPath = dirname(__DIR__);
 $updateMode = in_array('--update', $argv ?? [], true);
@@ -16,32 +14,17 @@ if (!is_file($autoloadPath)) {
 
 require_once $autoloadPath;
 
-if (class_exists(Dotenv::class) && is_file($rootPath . '/.env')) {
-    Dotenv::createImmutable($rootPath)->safeLoad();
-}
+// El preparador solo acepta variables del proceso; nunca hereda credenciales desde .env.
+$externalEnv = static function (string $key, string $default = ''): string {
+    $value = getenv($key);
 
-$env = static function (string $key, string $default = ''): string {
-    foreach ([getenv($key), $_ENV[$key] ?? null, $_SERVER[$key] ?? null] as $value) {
-        if (is_string($value) && trim($value) !== '') {
-            return trim($value);
-        }
-    }
-
-    return $default;
-};
-$rawEnv = static function (string $key): string {
-    foreach ([getenv($key), $_ENV[$key] ?? null, $_SERVER[$key] ?? null] as $value) {
-        if (is_string($value)) {
-            return $value;
-        }
-    }
-
-    return '';
+    return is_string($value) ? $value : $default;
 };
 
-$appEnvironment = strtolower($env('APP_ENV'));
-$databaseName = $env('DB_DATABASE');
-$databaseHost = $env('DB_HOST', '127.0.0.1');
+$appEnvironment = strtolower(trim($externalEnv('APP_ENV')));
+$databaseName = trim($externalEnv('DB_DATABASE'));
+$databaseHost = trim($externalEnv('DB_HOST', '127.0.0.1'));
+$databasePort = trim($externalEnv('DB_PORT', '3306'));
 
 if ($appEnvironment !== 'e2e' || $databaseName !== 'radio_rumbo_e2e') {
     fwrite(STDERR, "Abortado: el preparador exige APP_ENV=e2e y DB_DATABASE=radio_rumbo_e2e.\n");
@@ -50,6 +33,10 @@ if ($appEnvironment !== 'e2e' || $databaseName !== 'radio_rumbo_e2e') {
 
 if (!in_array($databaseHost, ['127.0.0.1', 'localhost'], true)) {
     fwrite(STDERR, "Abortado: el preparador solo admite MySQL local para E2E.\n");
+    exit(1);
+}
+if (!ctype_digit($databasePort) || (int) $databasePort < 1 || (int) $databasePort > 65535) {
+    fwrite(STDERR, "Abortado: DB_PORT no es un puerto TCP válido.\n");
     exit(1);
 }
 
@@ -65,14 +52,24 @@ $required = [
 ];
 
 foreach ($required as $key) {
-    if ($env($key) === '') {
+    if ($externalEnv($key) === '') {
         fwrite(STDERR, "Falta la variable externa {$key}.\n");
         exit(1);
     }
 }
 
 try {
-    $pdo = Database::connection();
+    $dsn = sprintf(
+        'mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4',
+        $databaseHost,
+        $databasePort,
+        $databaseName
+    );
+    $pdo = new PDO($dsn, $externalEnv('DB_USERNAME'), $externalEnv('DB_PASSWORD'), [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        PDO::ATTR_EMULATE_PREPARES => false,
+    ]);
     $connectedDatabase = $pdo->query('SELECT DATABASE()')->fetchColumn();
     $grants = $pdo->query('SHOW GRANTS')->fetchAll(PDO::FETCH_COLUMN);
 } catch (Throwable) {
@@ -145,18 +142,25 @@ if ($updateMode) {
         $verifyUniqueRole($pdo, 'Super Admin');
         $verifyUniqueRole($pdo, 'Admin');
 
+        $unknownRoles = $pdo->query(
+            "SELECT name FROM roles WHERE name NOT IN ('Super Admin', 'Admin', 'Editorial')"
+        )->fetchAll(PDO::FETCH_COLUMN);
+        if ($unknownRoles !== []) {
+            throw new RuntimeException('La base E2E contiene roles no reconocidos.');
+        }
+
         $verifyExistingAccount = static function (
             PDO $connection,
             string $emailKey,
             string $passwordKey,
             string $role
-        ) use ($rawEnv): void {
+        ) use ($externalEnv): void {
             $statement = $connection->prepare(
                 'SELECT users.password_hash, users.status, roles.name AS role
                  FROM users INNER JOIN roles ON roles.id = users.role_id
                  WHERE users.email = :email'
             );
-            $statement->execute(['email' => $rawEnv($emailKey)]);
+            $statement->execute(['email' => $externalEnv($emailKey)]);
             $accounts = $statement->fetchAll(PDO::FETCH_ASSOC);
             if (count($accounts) !== 1) {
                 throw new RuntimeException("La cuenta E2E {$role} no existe exactamente una vez.");
@@ -164,7 +168,7 @@ if ($updateMode) {
 
             $account = $accounts[0];
             if ($account['status'] !== 'active' || $account['role'] !== $role
-                || !password_verify($rawEnv($passwordKey), (string) $account['password_hash'])) {
+                || !password_verify($externalEnv($passwordKey), (string) $account['password_hash'])) {
                 throw new RuntimeException("La cuenta E2E {$role} no coincide con su rol o credencial.");
             }
         };
@@ -192,12 +196,14 @@ if ($updateMode) {
                 throw new RuntimeException('La restricción chk_roles_name tiene una definición inesperada.');
             }
 
-            $normalizedClause = strtolower((string) preg_replace('/[`\\s]+/', '', $constraint['CHECK_CLAUSE']));
-            while (str_starts_with($normalizedClause, '(') && str_ends_with($normalizedClause, ')')) {
-                $normalizedClause = substr($normalizedClause, 1, -1);
-            }
-            $oldClause = "namein('superadmin','admin')";
-            $currentClause = "namein('superadmin','admin','editorial')";
+            // Canonicaliza únicamente sintaxis conocida y conserva el espacio de "Super Admin".
+            $normalizedClause = strtolower(str_replace('`', '', $constraint['CHECK_CLAUSE']));
+            $normalizedClause = str_replace('super admin', 'super_admin_literal', $normalizedClause);
+            $normalizedClause = (string) preg_replace('/\\s+/', '', $normalizedClause);
+            $normalizedClause = str_replace(['(', ')'], '', $normalizedClause);
+            $normalizedClause = str_replace('super_admin_literal', 'super admin', $normalizedClause);
+            $oldClause = "namein'super admin','admin'";
+            $currentClause = "namein'super admin','admin','editorial'";
             if ($normalizedClause === $oldClause) {
                 $constraintState = 'legacy';
             } elseif ($normalizedClause === $currentClause) {
@@ -212,6 +218,11 @@ if ($updateMode) {
                 "ALTER TABLE roles DROP CONSTRAINT chk_roles_name, "
                 . "ADD CONSTRAINT chk_roles_name CHECK (name IN ('Super Admin', 'Admin', 'Editorial'))"
             );
+        } elseif ($constraintState === 'none') {
+            $pdo->exec(
+                "ALTER TABLE roles ADD CONSTRAINT chk_roles_name "
+                . "CHECK (name IN ('Super Admin', 'Admin', 'Editorial'))"
+            );
         }
 
         $check = $pdo->prepare('SELECT COUNT(*) FROM roles WHERE name = :name');
@@ -225,9 +236,13 @@ if ($updateMode) {
         }
 
         $roleId = $pdo->query("SELECT id FROM roles WHERE name = 'Editorial' LIMIT 1")->fetchColumn();
-        $userCheck = $pdo->prepare('SELECT id, role_id, status, password_hash FROM users WHERE email = :email LIMIT 1');
-        $userCheck->execute(['email' => $rawEnv('E2E_EDITORIAL_EMAIL')]);
-        $existing = $userCheck->fetch(PDO::FETCH_ASSOC);
+        $userCheck = $pdo->prepare('SELECT id, role_id, status, password_hash FROM users WHERE email = :email');
+        $userCheck->execute(['email' => $externalEnv('E2E_EDITORIAL_EMAIL')]);
+        $existingAccounts = $userCheck->fetchAll(PDO::FETCH_ASSOC);
+        if (count($existingAccounts) > 1) {
+            throw new RuntimeException('La cuenta E2E Editorial aparece duplicada.');
+        }
+        $existing = $existingAccounts[0] ?? false;
         if ($existing === false) {
             $insert = $pdo->prepare(
                 'INSERT INTO users (role_id, name, email, password_hash, status)
@@ -236,8 +251,8 @@ if ($updateMode) {
             $insert->execute([
                 'role_id' => (int) $roleId,
                 'name' => 'E2E Editorial',
-                'email' => $rawEnv('E2E_EDITORIAL_EMAIL'),
-                'password_hash' => password_hash($rawEnv('E2E_EDITORIAL_PASSWORD'), PASSWORD_DEFAULT),
+                'email' => $externalEnv('E2E_EDITORIAL_EMAIL'),
+                'password_hash' => password_hash($externalEnv('E2E_EDITORIAL_PASSWORD'), PASSWORD_DEFAULT),
                 'status' => 'active',
             ]);
         } elseif ((int) $existing['role_id'] !== (int) $roleId || $existing['status'] !== 'active') {
@@ -255,10 +270,10 @@ if ($updateMode) {
              WHERE users.email = :email LIMIT 1'
         );
         foreach ($fixtures as $fixture) {
-            $verify->execute(['email' => $rawEnv($fixture['email'])]);
+            $verify->execute(['email' => $externalEnv($fixture['email'])]);
             $account = $verify->fetch(PDO::FETCH_ASSOC);
             if (!is_array($account) || $account['status'] !== 'active' || $account['role'] !== $fixture['role']
-                || !password_verify($rawEnv($fixture['password']), (string) $account['password_hash'])) {
+                || !password_verify($externalEnv($fixture['password']), (string) $account['password_hash'])) {
                 throw new RuntimeException('Una cuenta E2E no coincide con su rol o credencial; no se modifica automáticamente.');
             }
         }
@@ -356,9 +371,9 @@ try {
     );
 
     $fixtures = [
-        ['role' => $roles[0], 'name' => 'E2E Super Admin', 'email' => $rawEnv('E2E_SUPERADMIN_EMAIL'), 'password' => $rawEnv('E2E_SUPERADMIN_PASSWORD')],
-        ['role' => $roles[1], 'name' => 'E2E Admin', 'email' => $rawEnv('E2E_ADMIN_EMAIL'), 'password' => $rawEnv('E2E_ADMIN_PASSWORD')],
-        ['role' => $roles[2], 'name' => 'E2E Editorial', 'email' => $rawEnv('E2E_EDITORIAL_EMAIL'), 'password' => $rawEnv('E2E_EDITORIAL_PASSWORD')],
+        ['role' => $roles[0], 'name' => 'E2E Super Admin', 'email' => $externalEnv('E2E_SUPERADMIN_EMAIL'), 'password' => $externalEnv('E2E_SUPERADMIN_PASSWORD')],
+        ['role' => $roles[1], 'name' => 'E2E Admin', 'email' => $externalEnv('E2E_ADMIN_EMAIL'), 'password' => $externalEnv('E2E_ADMIN_PASSWORD')],
+        ['role' => $roles[2], 'name' => 'E2E Editorial', 'email' => $externalEnv('E2E_EDITORIAL_EMAIL'), 'password' => $externalEnv('E2E_EDITORIAL_PASSWORD')],
     ];
 
     foreach ($fixtures as $fixture) {

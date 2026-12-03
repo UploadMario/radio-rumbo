@@ -3,11 +3,25 @@
 -- La DDL de CHECK no debe considerarse reversible mediante una transacción.
 
 SET @database_name := DATABASE();
+SET @database_guard_sql := IF(
+    @database_name = 'radio_rumbo_e2e',
+    'SELECT 1',
+    'SELECT * FROM __radio_rumbo_04e2_wrong_database__'
+);
+PREPARE database_guard FROM @database_guard_sql;
+EXECUTE database_guard;
+DEALLOCATE PREPARE database_guard;
+
 SET @super_admin_count := (
     SELECT COUNT(*) FROM roles WHERE name = 'Super Admin'
 );
 SET @admin_count := (
     SELECT COUNT(*) FROM roles WHERE name = 'Admin'
+);
+SET @unknown_role_count := (
+    SELECT COUNT(*)
+    FROM roles
+    WHERE name NOT IN ('Super Admin', 'Admin', 'Editorial')
 );
 SET @role_check_count := (
     SELECT COUNT(*)
@@ -22,10 +36,10 @@ SET @role_check_clause := (
             REPLACE(
                 REPLACE(
                     REPLACE(
-                        REPLACE(cc.CHECK_CLAUSE, '`', ''),
-                        ' ', ''
+                        REPLACE(LOWER(cc.CHECK_CLAUSE), '`', ''),
+                        'super admin', 'super_admin_literal'
                     ),
-                    CHAR(9), ''
+                    ' ', ''
                 ),
                 '(', ''
             ),
@@ -37,16 +51,18 @@ SET @role_check_clause := (
       AND cc.CONSTRAINT_NAME = 'chk_roles_name'
     LIMIT 1
 );
+SET @role_check_clause := REPLACE(@role_check_clause, 'super_admin_literal', 'super admin');
 SET @role_check_state := CASE
     WHEN @role_check_count = 0 THEN 'none'
-    WHEN @role_check_clause = 'namein(''superadmin'',''admin'')' THEN 'legacy'
-    WHEN @role_check_clause = 'namein(''superadmin'',''admin'',''editorial'')' THEN 'current'
+    WHEN @role_check_clause = 'namein''super admin'',''admin''' THEN 'legacy'
+    WHEN @role_check_clause = 'namein''super admin'',''admin'',''editorial''' THEN 'current'
     ELSE 'unexpected'
 END;
 
 -- Falla de forma segura antes de cualquier DDL si faltan roles base o el CHECK no es conocido.
 SET @precondition_sql := IF(
-    @super_admin_count <> 1 OR @admin_count <> 1 OR @role_check_state = 'unexpected',
+    @super_admin_count <> 1 OR @admin_count <> 1 OR @unknown_role_count <> 0
+        OR @role_check_state = 'unexpected',
     'SELECT * FROM __radio_rumbo_04e2_precondition_failed__',
     'SELECT 1'
 );
