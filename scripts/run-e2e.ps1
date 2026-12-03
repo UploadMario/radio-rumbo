@@ -51,6 +51,7 @@ try {
     $env:DB_HOST = if ([string]::IsNullOrWhiteSpace($env:DB_HOST)) { '127.0.0.1' } else { $env:DB_HOST }
     $env:DB_PORT = if ([string]::IsNullOrWhiteSpace($env:DB_PORT)) { '3306' } else { $env:DB_PORT }
     if ($env:DB_HOST -notin @('127.0.0.1', 'localhost')) { throw 'DB_HOST E2E debe ser local.' }
+    if ($env:DB_PORT -notmatch '^\d+$' -or [int]$env:DB_PORT -lt 1 -or [int]$env:DB_PORT -gt 65535) { throw 'DB_PORT E2E no es válido.' }
     $env:E2E_PORT = [string]$Port
     $env:E2E_BASE_URL = "http://127.0.0.1:$Port"
     $env:E2E_AUTH_REQUIRED = '1'
@@ -68,12 +69,22 @@ declare(strict_types=1);
 try {
     $pdo = new PDO('mysql:host=' . getenv('DB_HOST') . ';port=' . getenv('DB_PORT') . ';dbname=' . getenv('DB_DATABASE'), getenv('DB_USERNAME'), getenv('DB_PASSWORD'), [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     if ($pdo->query('SELECT DATABASE()')->fetchColumn() !== 'radio_rumbo_e2e') { exit(2); }
-    $roles = ['Super Admin', 'Admin'];
-    if (getenv('E2E_REQUIRE_ALL_ROLES') === '1') { $roles[] = 'Editorial'; }
-    foreach ($roles as $role) {
+    $fixtures = [
+        ['email' => getenv('E2E_SUPERADMIN_EMAIL'), 'password' => getenv('E2E_SUPERADMIN_PASSWORD'), 'role' => 'Super Admin'],
+        ['email' => getenv('E2E_ADMIN_EMAIL'), 'password' => getenv('E2E_ADMIN_PASSWORD'), 'role' => 'Admin'],
+    ];
+    if (getenv('E2E_REQUIRE_ALL_ROLES') === '1') { $fixtures[] = ['email' => getenv('E2E_EDITORIAL_EMAIL'), 'password' => getenv('E2E_EDITORIAL_PASSWORD'), 'role' => 'Editorial']; }
+    $unknown = (int) $pdo->query("SELECT COUNT(*) FROM roles WHERE name NOT IN ('Super Admin', 'Admin', 'Editorial')")->fetchColumn();
+    if ($unknown !== 0) { exit(4); }
+    foreach ($fixtures as $fixture) {
+        $role = $fixture['role'];
         $statement = $pdo->prepare('SELECT COUNT(*) FROM roles WHERE name = :name');
         $statement->execute(['name' => $role]);
         if ((int) $statement->fetchColumn() !== 1) { exit(3); }
+        $account = $pdo->prepare('SELECT users.password_hash, users.status, roles.name AS role FROM users INNER JOIN roles ON roles.id = users.role_id WHERE users.email = :email');
+        $account->execute(['email' => $fixture['email']]);
+        $rows = $account->fetchAll(PDO::FETCH_ASSOC);
+        if (count($rows) !== 1 || $rows[0]['status'] !== 'active' || $rows[0]['role'] !== $role || !password_verify($fixture['password'], (string) $rows[0]['password_hash'])) { exit(5); }
     }
 } catch (Throwable) { exit(1); }
 '@
