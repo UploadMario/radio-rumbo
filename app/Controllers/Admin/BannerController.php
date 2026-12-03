@@ -7,6 +7,7 @@ namespace App\Controllers\Admin;
 use App\Middleware\RoleMiddleware;
 use App\Models\Role;
 use App\Core\View;
+use App\Helpers\EnvironmentHelper;
 use App\Helpers\SecurityHelper;
 use App\Services\AuditLogService;
 use App\Services\BannerService;
@@ -62,8 +63,9 @@ final class BannerController
     {
         $user = $this->requireUser();
         $errors = $this->csrfErrors($input);
+        $storedImagePath = null;
         if ($errors === []) {
-            $input = $this->withUploadedImage($input, $errors);
+            $input = $this->withUploadedImage($input, $errors, $storedImagePath);
         }
         if ($errors === []) {
             try {
@@ -83,6 +85,7 @@ final class BannerController
                 $this->redirect('/admin/banners/');
             }
 
+            $this->removeStoredImage($storedImagePath);
             $errors = array_merge($errors, $result['errors']);
             $input = $result['data'];
         }
@@ -110,10 +113,12 @@ final class BannerController
     public function update(array $mock, int $id, array $input): void
     {
         $user = $this->requireUser();
-        $this->findOrRedirect($id);
+        $existing = $this->findOrRedirect($id);
+        $oldImagePath = (string) ($existing['image_path'] ?? '');
         $errors = $this->csrfErrors($input);
+        $storedImagePath = null;
         if ($errors === []) {
-            $input = $this->withUploadedImage($input, $errors);
+            $input = $this->withUploadedImage($input, $errors, $storedImagePath);
         }
         if ($errors === []) {
             try {
@@ -127,11 +132,13 @@ final class BannerController
             }
 
             if ($result['ok'] === true) {
+                $this->removeStoredImage($oldImagePath);
                 $this->audit()->record($user['id'], 'banner.update', 'banner', $id);
                 $this->sessions()->flash('success', 'Banner actualizado correctamente.');
                 $this->redirect('/admin/banners/');
             }
 
+            $this->removeStoredImage($storedImagePath);
             $errors = array_merge($errors, $result['errors']);
             $input = $result['data'];
         }
@@ -279,9 +286,10 @@ final class BannerController
     /**
      * @param array<string, mixed> $input
      * @param array<string, string> $errors
+     * @param-out string|null $storedPath
      * @return array<string, mixed>
      */
-    private function withUploadedImage(array $input, array &$errors): array
+    private function withUploadedImage(array $input, array &$errors, ?string &$storedPath = null): array
     {
         $upload = $input['_image_upload'] ?? null;
         unset($input['_image_upload']);
@@ -289,11 +297,35 @@ final class BannerController
             return $input;
         }
         try {
-            $input['image_path'] = $this->imageService()->store($upload);
+            $storedPath = $this->imageService()->store($upload);
+            $input['image_path'] = $storedPath;
         } catch (Throwable $exception) {
             $errors['image'] = $exception->getMessage();
         }
         return $input;
+    }
+
+    private function removeStoredImage(?string $path): void
+    {
+        if ($path === '' || $path === null || !str_starts_with($path, EnvironmentHelper::bannerUploadUrl())) {
+            return;
+        }
+
+        $name = substr($path, strlen(EnvironmentHelper::bannerUploadUrl()));
+        if ($name === '' || basename($name) !== $name || !preg_match('/^[a-f0-9]{32}\.(?:jpg|png|webp)$/', $name)) {
+            return;
+        }
+
+        $root = realpath(EnvironmentHelper::bannerUploadPath());
+        $file = $root === false ? false : realpath($root . DIRECTORY_SEPARATOR . $name);
+        if (
+            $root !== false
+            && $file !== false
+            && str_starts_with($file, $root . DIRECTORY_SEPARATOR)
+            && is_file($file)
+        ) {
+            @unlink($file);
+        }
     }
 
     private function imageService(): BannerImageService
