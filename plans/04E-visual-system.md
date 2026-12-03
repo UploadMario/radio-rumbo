@@ -145,7 +145,7 @@ Se registrarán aquí únicamente ejecuciones realizadas durante esta fase. La r
 - `database/migrations/2026_12_02_phase_04e2_editorial_role.sql` ahora reconoce estados `none`, `legacy` y `current` mediante la cláusula completa normalizada, rechaza definiciones inesperadas antes de DDL y comprueba los roles base antes de modificar el CHECK.
 - La DDL solo se genera para el estado histórico de dos roles; el estado vigente no se toca. Se verifica que los tres roles existan exactamente una vez después de la migración. El archivo sigue siendo manual, exige respaldo y no se ejecutó sobre ninguna base.
 - La implementación PHP y la migración SQL comparten los mismos estados y no usan coincidencias parciales de `CHECK_CLAUSE`; el preparador E2E sigue siendo el flujo operativo que valida también las contraseñas mediante `password_verify()`.
-### 04E.2.V — validación ejecutable adicional (2026-12-02)
+### 04E.2.V — validación ejecutable adicional (2026-12-03)
 
 - El preparador E2E dejó de cargar `.env` y ya no utiliza `EnvironmentHelper::string()` para credenciales: exige variables del proceso, conserva literalmente las contraseñas, valida host/puerto y construye su propia conexión PDO aislada.
 - La normalización del `CHECK_CLAUSE` conserva el espacio significativo de `Super Admin`, elimina únicamente sintaxis conocida y reconoce solo las expresiones legacy/current. El estado `none` añade el CHECK de tres roles; estados inesperados, roles desconocidos y cuentas duplicadas abortan antes de escribir.
