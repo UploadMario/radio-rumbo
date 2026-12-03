@@ -84,8 +84,39 @@ if ($connectedDatabase !== 'radio_rumbo_e2e') {
     fwrite(STDERR, "Abortado: la conexión no apunta a radio_rumbo_e2e.\n");
     exit(1);
 }
-if ($grants === []) {
-    fwrite(STDERR, "Abortado: no se pudieron verificar los privilegios SQL E2E.\n");
+/** @param list<string> $grantRows */
+$grantTargetsAreSafe = static function (array $grantRows): bool {
+    if ($grantRows === []) {
+        return false;
+    }
+
+    foreach ($grantRows as $grantRow) {
+        if (!is_string($grantRow)) {
+            return false;
+        }
+
+        $grant = strtoupper(str_replace('`', '', $grantRow));
+        if (!preg_match('/\\bON\\s+([^\\s]+)/', $grant, $targetMatch)) {
+            return false;
+        }
+
+        $target = strtolower($targetMatch[1]);
+        if ($target === 'radio_rumbo_e2e.*') {
+            continue;
+        }
+
+        if ($target === '*.*' && preg_match('/^GRANT\\s+USAGE\\s+ON\\s+\\*\.\\*/', $grant) === 1) {
+            continue;
+        }
+
+        return false;
+    }
+
+    return true;
+};
+
+if (!$grantTargetsAreSafe($grants)) {
+    fwrite(STDERR, "Abortado: los privilegios SQL no estÃ¡n limitados a radio_rumbo_e2e.\n");
     exit(1);
 }
 
@@ -103,16 +134,94 @@ if ($updateMode) {
             }
         }
 
+        $verifyUniqueRole = static function (PDO $connection, string $role): void {
+            $statement = $connection->prepare('SELECT COUNT(*) FROM roles WHERE name = :name');
+            $statement->execute(['name' => $role]);
+            if ((int) $statement->fetchColumn() !== 1) {
+                throw new RuntimeException("El rol E2E {$role} no existe exactamente una vez.");
+            }
+        };
+
+        $verifyUniqueRole($pdo, 'Super Admin');
+        $verifyUniqueRole($pdo, 'Admin');
+
+        $verifyExistingAccount = static function (
+            PDO $connection,
+            string $emailKey,
+            string $passwordKey,
+            string $role
+        ) use ($rawEnv): void {
+            $statement = $connection->prepare(
+                'SELECT users.password_hash, users.status, roles.name AS role
+                 FROM users INNER JOIN roles ON roles.id = users.role_id
+                 WHERE users.email = :email'
+            );
+            $statement->execute(['email' => $rawEnv($emailKey)]);
+            $accounts = $statement->fetchAll(PDO::FETCH_ASSOC);
+            if (count($accounts) !== 1) {
+                throw new RuntimeException("La cuenta E2E {$role} no existe exactamente una vez.");
+            }
+
+            $account = $accounts[0];
+            if ($account['status'] !== 'active' || $account['role'] !== $role
+                || !password_verify($rawEnv($passwordKey), (string) $account['password_hash'])) {
+                throw new RuntimeException("La cuenta E2E {$role} no coincide con su rol o credencial.");
+            }
+        };
+
+        // Verificar las cuentas existentes antes de cualquier DDL o inserción del rol Editorial.
+        $verifyExistingAccount($pdo, 'E2E_SUPERADMIN_EMAIL', 'E2E_SUPERADMIN_PASSWORD', 'Super Admin');
+        $verifyExistingAccount($pdo, 'E2E_ADMIN_EMAIL', 'E2E_ADMIN_PASSWORD', 'Admin');
+
+        $constraintStatement = $pdo->prepare(
+            'SELECT tc.CONSTRAINT_TYPE, cc.CHECK_CLAUSE
+             FROM information_schema.TABLE_CONSTRAINTS tc
+             LEFT JOIN information_schema.CHECK_CONSTRAINTS cc
+               ON cc.CONSTRAINT_SCHEMA = tc.CONSTRAINT_SCHEMA
+              AND cc.CONSTRAINT_NAME = tc.CONSTRAINT_NAME
+             WHERE tc.CONSTRAINT_SCHEMA = DATABASE()
+               AND tc.TABLE_NAME = \'roles\'
+               AND tc.CONSTRAINT_NAME = \'chk_roles_name\''
+        );
+        $constraintStatement->execute();
+        $constraint = $constraintStatement->fetch(PDO::FETCH_ASSOC);
+        $constraintState = 'none';
+        if (is_array($constraint)) {
+            if (($constraint['CONSTRAINT_TYPE'] ?? '') !== 'CHECK'
+                || !is_string($constraint['CHECK_CLAUSE'] ?? null)) {
+                throw new RuntimeException('La restricción chk_roles_name tiene una definición inesperada.');
+            }
+
+            $normalizedClause = strtolower((string) preg_replace('/[`\\s]+/', '', $constraint['CHECK_CLAUSE']));
+            while (str_starts_with($normalizedClause, '(') && str_ends_with($normalizedClause, ')')) {
+                $normalizedClause = substr($normalizedClause, 1, -1);
+            }
+            $oldClause = "namein('superadmin','admin')";
+            $currentClause = "namein('superadmin','admin','editorial')";
+            if ($normalizedClause === $oldClause) {
+                $constraintState = 'legacy';
+            } elseif ($normalizedClause === $currentClause) {
+                $constraintState = 'current';
+            } else {
+                throw new RuntimeException('La restricción chk_roles_name no coincide con un estado conocido.');
+            }
+        }
+
+        if ($constraintState === 'legacy') {
+            $pdo->exec(
+                "ALTER TABLE roles DROP CONSTRAINT chk_roles_name, "
+                . "ADD CONSTRAINT chk_roles_name CHECK (name IN ('Super Admin', 'Admin', 'Editorial'))"
+            );
+        }
+
         $check = $pdo->prepare('SELECT COUNT(*) FROM roles WHERE name = :name');
         $check->execute(['name' => 'Editorial']);
-        if ((int) $check->fetchColumn() === 0) {
-            try {
-                $pdo->prepare('INSERT INTO roles (name) VALUES (:name)')->execute(['name' => 'Editorial']);
-            } catch (Throwable) {
-                $pdo->exec('ALTER TABLE roles DROP CONSTRAINT chk_roles_name');
-                $pdo->exec("ALTER TABLE roles ADD CONSTRAINT chk_roles_name CHECK (name IN ('Super Admin', 'Admin', 'Editorial'))");
-                $pdo->prepare('INSERT INTO roles (name) VALUES (:name)')->execute(['name' => 'Editorial']);
-            }
+        $editorialRoleCount = (int) $check->fetchColumn();
+        if ($editorialRoleCount > 1) {
+            throw new RuntimeException('El rol E2E Editorial no existe de forma unica.');
+        }
+        if ($editorialRoleCount === 0) {
+            $pdo->prepare('INSERT INTO roles (name) VALUES (:name)')->execute(['name' => 'Editorial']);
         }
 
         $roleId = $pdo->query("SELECT id FROM roles WHERE name = 'Editorial' LIMIT 1")->fetchColumn();
