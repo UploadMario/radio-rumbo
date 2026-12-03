@@ -1,7 +1,8 @@
 [CmdletBinding()]
 param(
     [int]$Port = 8082,
-    [string]$Php = 'C:\Tools\PHP84\php.exe'
+    [string]$Php = 'C:\Tools\PHP84\php.exe',
+    [switch]$PrepareUpdate
 )
 
 $ErrorActionPreference = 'Stop'
@@ -16,6 +17,9 @@ $sensitiveNames = @(
 )
 $originalEnvironment = @{}
 foreach ($name in $sensitiveNames) { $originalEnvironment[$name] = [Environment]::GetEnvironmentVariable($name) }
+$temporaryEnvironmentNames = @('APP_ENV', 'DB_DATABASE', 'DB_HOST', 'DB_PORT', 'E2E_PORT', 'E2E_BASE_URL', 'E2E_AUTH_REQUIRED', 'E2E_REQUIRE_ALL_ROLES')
+$originalTemporaryEnvironment = @{}
+foreach ($name in $temporaryEnvironmentNames) { $originalTemporaryEnvironment[$name] = [Environment]::GetEnvironmentVariable($name) }
 $temporaryCheck = $null
 $server = $null
 
@@ -64,7 +68,9 @@ declare(strict_types=1);
 try {
     $pdo = new PDO('mysql:host=' . getenv('DB_HOST') . ';port=' . getenv('DB_PORT') . ';dbname=' . getenv('DB_DATABASE'), getenv('DB_USERNAME'), getenv('DB_PASSWORD'), [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION]);
     if ($pdo->query('SELECT DATABASE()')->fetchColumn() !== 'radio_rumbo_e2e') { exit(2); }
-    foreach (['Super Admin', 'Admin', 'Editorial'] as $role) {
+    $roles = ['Super Admin', 'Admin'];
+    if (getenv('E2E_REQUIRE_ALL_ROLES') === '1') { $roles[] = 'Editorial'; }
+    foreach ($roles as $role) {
         $statement = $pdo->prepare('SELECT COUNT(*) FROM roles WHERE name = :name');
         $statement->execute(['name' => $role]);
         if ((int) $statement->fetchColumn() !== 1) { exit(3); }
@@ -72,8 +78,17 @@ try {
 } catch (Throwable) { exit(1); }
 '@
     [IO.File]::WriteAllText($temporaryCheck, $pdoCheck, (New-Object System.Text.UTF8Encoding($false)))
+    $env:E2E_REQUIRE_ALL_ROLES = if ($PrepareUpdate) { '0' } else { '1' }
     & $Php -f $temporaryCheck
     if ($LASTEXITCODE -ne 0) { throw 'La comprobación PDO/esquema E2E falló; Playwright no se iniciará.' }
+
+    if ($PrepareUpdate) {
+        & $Php (Join-Path $root 'database\prepare-e2e.php') '--update'
+        if ($LASTEXITCODE -ne 0) { throw 'La actualización E2E falló; Playwright no se iniciará.' }
+        $env:E2E_REQUIRE_ALL_ROLES = '1'
+        & $Php -f $temporaryCheck
+        if ($LASTEXITCODE -ne 0) { throw 'La verificación de roles E2E posterior a la actualización falló.' }
+    }
 
     $router = Join-Path $root 'scripts\e2e-server-router.php'
     $server = Start-Process -FilePath $Php -ArgumentList @('-S', "127.0.0.1:$Port", '-t', 'public', $router) -WorkingDirectory $root -WindowStyle Hidden -PassThru
@@ -84,6 +99,11 @@ try {
     if ($temporaryCheck -and (Test-Path -LiteralPath $temporaryCheck -PathType Leaf)) { Remove-Item -LiteralPath $temporaryCheck -Force -ErrorAction SilentlyContinue }
     foreach ($name in $sensitiveNames) {
         $oldValue = $originalEnvironment[$name]
+        if ($null -eq $oldValue) { Remove-Item -Path "Env:$name" -ErrorAction SilentlyContinue }
+        else { Set-Item -Path "Env:$name" -Value $oldValue }
+    }
+    foreach ($name in $temporaryEnvironmentNames) {
+        $oldValue = $originalTemporaryEnvironment[$name]
         if ($null -eq $oldValue) { Remove-Item -Path "Env:$name" -ErrorAction SilentlyContinue }
         else { Set-Item -Path "Env:$name" -Value $oldValue }
     }
