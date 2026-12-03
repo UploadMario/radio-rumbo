@@ -11,6 +11,24 @@ const configured = isolated && process.env.E2E_AUTH_REQUIRED === '1'
   && Object.values(credentials).every((value) => typeof value === 'string' && value !== '');
 const php = process.env.E2E_PHP || 'C:\\Tools\\PHP84\\php.exe';
 const fixtures = [];
+const authFixtureHelper = path.resolve('tests/e2e/support/authorization-fixtures.php');
+const newsStateHelper = path.resolve('tests/e2e/support/news-state.php');
+const adminCredentials = {
+  email: process.env.E2E_ADMIN_EMAIL,
+  password: process.env.E2E_ADMIN_PASSWORD,
+};
+const adminConfigured = Object.values(adminCredentials).every((value) => typeof value === 'string' && value !== '');
+
+function runJsonHelper(helper, payload) {
+  const output = execFileSync(php, [helper], {
+    cwd: path.resolve('.'),
+    input: JSON.stringify(payload),
+    env: process.env,
+    encoding: 'utf8',
+    stdio: ['pipe', 'pipe', 'pipe'],
+  }).trim();
+  return output === '' ? null : JSON.parse(output);
+}
 
 async function login(page) {
   await page.goto('/admin/login/');
@@ -52,6 +70,7 @@ test.describe('ciclo editorial E2E', () => {
     await page.locator('textarea[name="summary"]').fill('Resumen de prueba aislada.');
     await page.locator('textarea[name="body"]').fill('Contenido de prueba aislada.');
     await page.locator('select[name="status"]').selectOption('draft');
+    fixtures.push({ id: 0, titles: [draftTitle, publishedTitle] });
     await page.locator('button[type="submit"]').click();
     await expect(page).toHaveURL(/\/admin\/news\/?$/);
 
@@ -60,7 +79,10 @@ test.describe('ciclo editorial E2E', () => {
     const editUrl = await row.locator('a[href*="/admin/news/edit/"]').getAttribute('href');
     expect(editUrl).toBeTruthy();
     const id = idFromEditUrl(editUrl);
-    fixtures.push({ id, titles: [draftTitle, publishedTitle] });
+    fixtures[0].id = id;
+
+    const readState = (title) => runJsonHelper(newsStateHelper, { id, title });
+    expect(readState(draftTitle).status).toBe('draft');
 
     await page.goto(editUrl);
     await expect(page.locator('input[name="title"]')).toHaveValue(draftTitle);
@@ -70,6 +92,7 @@ test.describe('ciclo editorial E2E', () => {
     await expect(page).toHaveURL(/\/admin\/news\/?$/);
     row = page.locator('tr', { hasText: publishedTitle });
     await expect(row).toContainText('published');
+    expect(readState(publishedTitle).status).toBe('published');
 
     await page.goto('/noticias/');
     await expect(page.locator('body')).not.toContainText(publishedTitle);
@@ -79,17 +102,31 @@ test.describe('ciclo editorial E2E', () => {
     await row.locator('form[action="/admin/news/"] input[name="_action"][value="archive"]').evaluate((input) => input.form.submit());
     await expect(page).toHaveURL(/\/admin\/news\/?$/);
     await expect(page.locator('tr', { hasText: publishedTitle })).toContainText('archived');
+    expect(readState(publishedTitle).status).toBe('archived');
   });
 
   test('Admin no puede abrir ni modificar Noticias', async ({ page }) => {
-    const admin = { email: process.env.E2E_ADMIN_EMAIL, password: process.env.E2E_ADMIN_PASSWORD };
-    await loginAs(page, admin);
-    const getResponse = await page.goto('/admin/news/create/');
-    expect(getResponse?.status()).toBe(403);
-    const postResponse = await page.request.post('/admin/news/', {
-      form: { _csrf_token: 'invalid-but-representative', _action: 'archive', id: '999999999' },
-    });
-    expect(postResponse.status()).toBe(403);
+    test.skip(!adminConfigured, 'Requiere credenciales E2E Admin externas.');
+    const label = `E2E-AUTH-${Date.now()}`;
+    const created = runJsonHelper(authFixtureHelper, { action: 'create', kind: 'news', label });
+    const id = Number(created?.id || 0);
+    expect(id).toBeGreaterThan(0);
+    try {
+      await loginAs(page, adminCredentials);
+      const getResponse = await page.goto('/admin/news/create/');
+      expect(getResponse?.status()).toBe(403);
+      await page.goto('/admin/programs/create/');
+      const token = await page.locator('input[name="_csrf_token"]').inputValue();
+      const before = runJsonHelper(authFixtureHelper, { action: 'read', kind: 'news', label, id });
+      const postResponse = await page.request.post('/admin/news/', {
+        form: { _csrf_token: token, _action: 'archive', id: String(id) },
+      });
+      expect(postResponse.status()).toBe(403);
+      const after = runJsonHelper(authFixtureHelper, { action: 'read', kind: 'news', label, id });
+      expect(after).toEqual(before);
+    } finally {
+      runJsonHelper(authFixtureHelper, { action: 'delete', kind: 'news', label, id });
+    }
   });
 });
 

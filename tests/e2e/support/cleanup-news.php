@@ -37,9 +37,13 @@ try {
 
     $pdo->beginTransaction();
     $find = $pdo->prepare('SELECT id, title, slug FROM news WHERE id = :id');
+    $findByTitle = $pdo->prepare('SELECT id, title, slug FROM news WHERE title = :title AND slug LIKE :prefix');
     $delete = $pdo->prepare(
         'DELETE FROM news
          WHERE id = :id AND title = :title AND slug LIKE :prefix'
+    );
+    $auditDelete = $pdo->prepare(
+        'DELETE FROM audit_logs WHERE entity_type = :entity_type AND entity_id = :entity_id'
     );
     foreach ($fixtures as $fixture) {
         if (!is_array($fixture) || !isset($fixture['id'])) {
@@ -55,12 +59,27 @@ try {
         if ($allowedTitles === []) {
             throw new RuntimeException('Títulos de fixture vacíos.');
         }
-        $find->execute(['id' => $id]);
-        $row = $find->fetch();
+        if ($id > 0) {
+            $find->execute(['id' => $id]);
+            $row = $find->fetch();
+        } else {
+            $row = false;
+            foreach ($allowedTitles as $candidateTitle) {
+                $findByTitle->execute(['title' => $candidateTitle, 'prefix' => 'e2e-%']);
+                $candidate = $findByTitle->fetch();
+                if ($candidate !== false) {
+                    if ($row !== false) {
+                        throw new RuntimeException('Se encontraron varios fixtures candidatos.');
+                    }
+                    $row = $candidate;
+                }
+            }
+        }
         if ($row === false) {
             continue;
         }
         $title = (string) $row['title'];
+        $id = (int) $row['id'];
         if (!in_array($title, $allowedTitles, true) || !str_starts_with((string) $row['slug'], 'e2e-')) {
             throw new RuntimeException('Fixture de noticia fuera del alcance seguro.');
         }
@@ -69,6 +88,7 @@ try {
         if ($delete->rowCount() !== 1) {
             throw new RuntimeException('No se pudo eliminar exactamente un fixture E2E.');
         }
+        $auditDelete->execute(['entity_type' => 'news', 'entity_id' => $id]);
     }
     $pdo->commit();
 } catch (Throwable) {
