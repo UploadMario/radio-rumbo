@@ -54,23 +54,18 @@ PREPARE precondition_check FROM @precondition_sql;
 EXECUTE precondition_check;
 DEALLOCATE PREPARE precondition_check;
 
-SET @drop_check_sql := IF(
+SET @migrate_check_sql := IF(
     @role_check_state = 'legacy',
-    'ALTER TABLE roles DROP CONSTRAINT chk_roles_name',
-    'SELECT 1'
+    'ALTER TABLE roles DROP CONSTRAINT chk_roles_name, ADD CONSTRAINT chk_roles_name CHECK (name IN (''Super Admin'', ''Admin'', ''Editorial''))',
+    IF(
+        @role_check_state = 'none',
+        'ALTER TABLE roles ADD CONSTRAINT chk_roles_name CHECK (name IN (''Super Admin'', ''Admin'', ''Editorial''))',
+        'SELECT 1'
+    )
 );
-PREPARE drop_check FROM @drop_check_sql;
-EXECUTE drop_check;
-DEALLOCATE PREPARE drop_check;
-
-SET @add_check_sql := IF(
-    @role_check_state = 'legacy' OR @role_check_state = 'none',
-    'ALTER TABLE roles ADD CONSTRAINT chk_roles_name CHECK (name IN (''Super Admin'', ''Admin'', ''Editorial''))',
-    'SELECT 1'
-);
-PREPARE add_check FROM @add_check_sql;
-EXECUTE add_check;
-DEALLOCATE PREPARE add_check;
+PREPARE migrate_check FROM @migrate_check_sql;
+EXECUTE migrate_check;
+DEALLOCATE PREPARE migrate_check;
 
 INSERT INTO roles (name)
 SELECT 'Editorial'
