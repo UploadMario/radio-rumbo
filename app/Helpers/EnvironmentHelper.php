@@ -24,6 +24,20 @@ final class EnvironmentHelper
         return $default;
     }
 
+    /**
+     * Read a secret without trimming it; whitespace can be part of a password.
+     */
+    public static function secret(string $key, string $default = ''): string
+    {
+        foreach ([getenv($key), $_ENV[$key] ?? null, $_SERVER[$key] ?? null] as $value) {
+            if (is_string($value) && $value !== '') {
+                return $value;
+            }
+        }
+
+        return $default;
+    }
+
     public static function int(string $key, int $default, int $minimum = 0): int
     {
         $value = self::string($key);

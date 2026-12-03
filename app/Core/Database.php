@@ -22,7 +22,7 @@ final class Database
         $port = EnvironmentHelper::string('DB_PORT', '3306');
         $database = EnvironmentHelper::string('DB_DATABASE', 'radio_rumbo');
         $username = EnvironmentHelper::string('DB_USERNAME', 'root');
-        $password = EnvironmentHelper::string('DB_PASSWORD', '');
+        $password = EnvironmentHelper::secret('DB_PASSWORD', '');
 
         if (EnvironmentHelper::isE2e() && $database !== 'radio_rumbo_e2e') {
             throw new PDOException('Configuración E2E rechazada: la base debe ser radio_rumbo_e2e.');
