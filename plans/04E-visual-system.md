@@ -134,3 +134,9 @@ El bloque histórico de Noticias automáticas se conserva únicamente como regis
 ## Validación
 
 Se registrarán aquí únicamente ejecuciones realizadas durante esta fase. La regresión administrativa 81/81 pertenece a una ejecución del propietario y no se atribuirá a Codex.
+### Corrección de preparación E2E Editorial (2026-12-02)
+
+- `database/prepare-e2e.php` ya no utiliza una excepción de inserción para decidir DDL. En modo `--update` verifica primero que los roles y cuentas Super Admin/Admin existan exactamente una vez, estén activos y coincidan con sus credenciales externas mediante `password_verify()`.
+- La restricción `chk_roles_name` se inspecciona mediante `information_schema`: se distinguen los estados sin CHECK, CHECK histórico de dos roles y CHECK vigente de tres roles; una definición inesperada aborta antes de modificar. Solo el estado histórico conocido ejecuta la DDL aditiva y luego se inserta Editorial si falta.
+- `SHOW GRANTS` deja de aceptarse por mera presencia: todos los privilegios deben apuntar a `radio_rumbo_e2e.*` (admitiendo únicamente `USAGE` global). No se ejecutó el preparador ni ninguna DDL en esta sesión.
+- Validación de esta corrección: sintaxis PHP correcta, PHPUnit 84/147, PHPStan nivel 6 sin errores, PHPCS aprobado y `git diff --check` aprobado. La ejecución real de `--update` y Playwright autenticado continúa reservada al entorno E2E autorizado del propietario.
