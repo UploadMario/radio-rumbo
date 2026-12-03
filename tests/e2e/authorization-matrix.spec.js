@@ -60,6 +60,24 @@ const matrix = {
   },
 };
 
+const dashboardExpectations = {
+  superAdmin: {
+    links: ['/admin/news/', '/admin/programs/', '/admin/team/', '/admin/banners/', '/admin/urgent-notices/'],
+    quickActions: ['/admin/news/create/', '/admin/programs/create/', '/admin/team/create/', '/admin/banners/create/', '/admin/urgent-notices/create/'],
+    metrics: ['Noticias en gestión', 'Programas activos', 'Integrantes activos', 'Banners activos', 'Avisos activos'],
+  },
+  admin: {
+    links: ['/admin/programs/', '/admin/team/', '/admin/banners/', '/admin/urgent-notices/'],
+    quickActions: ['/admin/programs/create/', '/admin/team/create/', '/admin/banners/create/', '/admin/urgent-notices/create/'],
+    metrics: ['Programas activos', 'Integrantes activos', 'Banners activos', 'Avisos activos'],
+  },
+  editorial: {
+    links: ['/admin/news/'],
+    quickActions: ['/admin/news/create/'],
+    metrics: ['Noticias en gestión'],
+  },
+};
+
 async function login(page, account) {
   await page.goto('/admin/login/');
   await page.locator('input[name="identifier"]').fill(account.email);
@@ -81,6 +99,25 @@ test.describe('matriz RBAC administrativa E2E', () => {
       await expect(page.locator('.dashboard-list')).toBeVisible();
       await expect(page.locator('.module-links')).toBeVisible();
       await expect(page.getByRole('heading', { name: 'Publicación y vigencia' })).toBeVisible();
+      for (const route of dashboardExpectations[role].links) {
+        await expect(page.locator(`.module-links a[href="${route}"]`)).toHaveCount(1);
+      }
+      for (const route of dashboardExpectations[role].quickActions) {
+        await expect(page.locator(`.dashboard-actions a[href="${route}"]`)).toHaveCount(1);
+      }
+      for (const label of dashboardExpectations[role].metrics) {
+        await expect(page.locator('.admin-stats').getByText(label, { exact: true })).toHaveCount(1);
+      }
+      const restrictedLinks = ['/admin/news/', '/admin/programs/', '/admin/team/', '/admin/banners/', '/admin/urgent-notices/']
+        .filter((route) => !dashboardExpectations[role].links.includes(route));
+      for (const route of restrictedLinks) {
+        await expect(page.locator(`.module-links a[href="${route}"]`)).toHaveCount(0);
+      }
+      const restrictedMetrics = ['Noticias en gestión', 'Programas activos', 'Integrantes activos', 'Banners activos', 'Avisos activos']
+        .filter((label) => !dashboardExpectations[role].metrics.includes(label));
+      for (const label of restrictedMetrics) {
+        await expect(page.locator('.admin-stats').getByText(label, { exact: true })).toHaveCount(0);
+      }
       for (const route of matrix[role].allowed) {
         await expect(page.locator(`#admin-navigation a[href="${route}"]`)).toHaveCount(1);
       }
@@ -111,11 +148,17 @@ test.describe('matriz RBAC administrativa E2E', () => {
       await page.goto('/admin/programs/create/');
       const token = await page.locator('input[name="_csrf_token"]').inputValue();
       const before = runFixture({ action: 'read', kind: 'news', label, id });
+      expect(before?.id).toBe(id);
+      expect(before?.title).toBe(label);
+      expect(before?.status).toBe('draft');
       const response = await page.request.post('/admin/news/', {
         form: { _csrf_token: token, _action: 'archive', id: String(id) },
       });
       expect(response.status()).toBe(403);
       const after = runFixture({ action: 'read', kind: 'news', label, id });
+      expect(after?.id).toBe(id);
+      expect(after?.title).toBe(label);
+      expect(after?.status).toBe('draft');
       expect(after).toEqual(before);
     } finally {
       runFixture({ action: 'delete', kind: 'news', label, id });
@@ -132,11 +175,17 @@ test.describe('matriz RBAC administrativa E2E', () => {
       await page.goto('/admin/news/create/');
       const token = await page.locator('input[name="_csrf_token"]').inputValue();
       const before = runFixture({ action: 'read', kind: 'program', label, id });
+      expect(before?.id).toBe(id);
+      expect(before?.name).toBe(label);
+      expect(before?.is_active).toBe(1);
       const response = await page.request.post('/admin/programs/', {
         form: { _csrf_token: token, _action: 'archive', id: String(id) },
       });
       expect(response.status()).toBe(403);
       const after = runFixture({ action: 'read', kind: 'program', label, id });
+      expect(after?.id).toBe(id);
+      expect(after?.name).toBe(label);
+      expect(after?.is_active).toBe(1);
       expect(after).toEqual(before);
     } finally {
       runFixture({ action: 'delete', kind: 'program', label, id });
