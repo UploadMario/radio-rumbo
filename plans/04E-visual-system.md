@@ -140,3 +140,8 @@ Se registrarán aquí únicamente ejecuciones realizadas durante esta fase. La r
 - La restricción `chk_roles_name` se inspecciona mediante `information_schema`: se distinguen los estados sin CHECK, CHECK histórico de dos roles y CHECK vigente de tres roles; una definición inesperada aborta antes de modificar. Solo el estado histórico conocido ejecuta la DDL aditiva y luego se inserta Editorial si falta.
 - `SHOW GRANTS` deja de aceptarse por mera presencia: todos los privilegios deben apuntar a `radio_rumbo_e2e.*` (admitiendo únicamente `USAGE` global). No se ejecutó el preparador ni ninguna DDL en esta sesión.
 - Validación de esta corrección: sintaxis PHP correcta, PHPUnit 84/147, PHPStan nivel 6 sin errores, PHPCS aprobado y `git diff --check` aprobado. La ejecución real de `--update` y Playwright autenticado continúa reservada al entorno E2E autorizado del propietario.
+### Migración SQL Editorial alineada (2026-12-02)
+
+- `database/migrations/2026_12_02_phase_04e2_editorial_role.sql` ahora reconoce estados `none`, `legacy` y `current` mediante la cláusula completa normalizada, rechaza definiciones inesperadas antes de DDL y comprueba los roles base antes de modificar el CHECK.
+- La DDL solo se genera para el estado histórico de dos roles; el estado vigente no se toca. Se verifica que los tres roles existan exactamente una vez después de la migración. El archivo sigue siendo manual, exige respaldo y no se ejecutó sobre ninguna base.
+- La implementación PHP y la migración SQL comparten los mismos estados y no usan coincidencias parciales de `CHECK_CLAUSE`; el preparador E2E sigue siendo el flujo operativo que valida también las contraseñas mediante `password_verify()`.
