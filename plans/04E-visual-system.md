@@ -161,3 +161,14 @@ Se registrarán aquí únicamente ejecuciones realizadas durante esta fase. La r
 - Diagnóstico SQL: `C:\xampp\mysql\bin\mysqld.exe` es MariaDB 10.4.32, el servicio `mysql` figura iniciado, `my.ini` declara 3306, pero no existe escucha TCP ni conexión utilizable. Docker tampoco es accesible desde Codex. No se reiniciaron servicios ni se tocó ninguna base.
 - Validaciones: PHPUnit 84/147, PHPStan 0, PHPCS aprobado, Composer validate, Vite, sintaxis PHP/PowerShell y `git diff --check`. La ejecución real de autorización, ciclo editorial, revocación y migraciones queda bloqueada por el motor SQL/credenciales E2E del propietario.
 - Las utilidades de limpieza de banners y noticias validan también host/puerto local antes de abrir PDO, además de `APP_ENV`, base efectiva y pertenencia del fixture.
+
+### Preparación de aceptación operativa (2026-12-03)
+
+- La matriz administrativa ahora crea fixtures identificables en `radio_rumbo_e2e` para los POST denegados, obtiene un CSRF válido y compara el registro antes/después; ya no usa IDs inexistentes ni tokens ficticios.
+- El dashboard administrativo se comprueba mediante sus superficies reales: métricas, acciones rápidas, indicadores de publicación, enlaces de módulos y visibilidad de la navegación por rol.
+- El ciclo editorial consulta directamente `news` en cada transición draft → published → archived mediante un helper de solo lectura. La limpieza puede localizar un fixture aún sin ID, exige título/slug E2E y elimina sus `audit_logs` asociados dentro de la misma transacción.
+- La revocación de sesión crea y elimina un usuario temporal independiente por prueba; no comparte estado entre cambio de rol y desactivación.
+- Contacto conserva `405 Allow: GET, HEAD` y, cuando el entorno aislado está disponible, compara el conteo de `contact_messages` antes/después para demostrar que no persiste solicitudes.
+- `EnvironmentHelper::secret()` y `Database` preservan literalmente contraseñas con espacios; PHPUnit cubre ese contrato sin exponer secretos.
+- Validación ejecutada: PHPUnit **85 pruebas / 148 aserciones**, PHPStan nivel 6 sin errores, PHPCS aprobado, sintaxis PHP/JS correcta, `git diff --check` aprobado y Playwright `--list` descubre **123 pruebas en 9 archivos**. No se ejecutó HTTP E2E: MariaDB 10.4.32 está instalada, pero no hay listener TCP en 127.0.0.1:3306.
+- Pendiente: ejecutar la migración y la suite HTTP en la base E2E descartable desde el PowerShell autorizado del propietario; no se modificó ninguna base ni se ejecutó `prepare-e2e.php`.
