@@ -124,6 +124,13 @@ El bloque histórico de Noticias automáticas se conserva únicamente como regis
 - `prepare-e2e.php` conserva credenciales literalmente, exige privilegios SQL verificables, valida las tres cuentas y limita el modo actualización a MySQL local E2E.
 - Validación nueva: PHPUnit 84/147, PHPStan 0, PHPCS aprobado, sintaxis PHP/PowerShell correcta y `git diff --check` aprobado. Playwright autenticado y migración real siguen pendientes por depender de DPAPI/base E2E.
 
+### Correcciones finales verificadas en GitHub (2026-12-02)
+
+- Dashboard filtra tarjetas, indicadores, métricas y enlaces según la matriz efectiva; no muestra ceros ficticios para módulos restringidos.
+- Publicidad/Contacto ofrece teléfono únicamente si existe configuración válida (`tel:`) y rechaza todos los métodos distintos de GET/HEAD con `405` y `Allow`.
+- `run-e2e.ps1 -PrepareUpdate` carga DPAPI, verifica Super Admin/Admin antes de actualizar, ejecuta la actualización explícita, comprueba Editorial después y restaura todas las variables de entorno al finalizar.
+- Validación local posterior: PHPUnit 84/147, PHPStan 0, PHPCS aprobado, Vite correcto, sintaxis PHP/PowerShell correcta y `git diff --check` aprobado. La migración real y Playwright autenticado continúan pendientes de ejecución autorizada.
+
 ## Validación
 
 Se registrarán aquí únicamente ejecuciones realizadas durante esta fase. La regresión administrativa 81/81 pertenece a una ejecución del propietario y no se atribuirá a Codex.
