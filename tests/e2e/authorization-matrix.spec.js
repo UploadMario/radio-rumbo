@@ -1,4 +1,6 @@
 import { expect, test } from '@playwright/test';
+import { execFileSync } from 'node:child_process';
+import path from 'node:path';
 
 const credentials = {
   superAdmin: { email: process.env.E2E_SUPERADMIN_EMAIL, password: process.env.E2E_SUPERADMIN_PASSWORD },
@@ -10,6 +12,23 @@ const configured = Object.values(credentials).every((account) => (
   typeof account.email === 'string' && account.email !== ''
   && typeof account.password === 'string' && account.password !== ''
 )) && authRequired;
+const php = process.env.E2E_PHP || 'C:\\Tools\\PHP84\\php.exe';
+const fixtureHelper = path.resolve('tests/e2e/support/authorization-fixtures.php');
+
+function runFixture(payload) {
+  const output = execFileSync(php, [fixtureHelper], {
+    cwd: path.resolve('.'),
+    input: JSON.stringify(payload),
+    env: process.env,
+    encoding: 'utf8',
+    stdio: ['pipe', 'pipe', 'pipe'],
+  }).trim();
+  return output === '' ? null : JSON.parse(output);
+}
+
+function uniqueLabel() {
+  return `E2E-AUTH-${Date.now()}${Math.floor(Math.random() * 100000)}`;
+}
 
 if (authRequired && !configured) {
   throw new Error('La matriz RBAC requiere credenciales E2E de Super Admin, Admin y Editorial.');
@@ -57,6 +76,11 @@ test.describe('matriz RBAC administrativa E2E', () => {
       await login(page, credentials[role]);
 
       await page.goto('/admin/dashboard/');
+      await expect(page.locator('.admin-stats')).toBeVisible();
+      await expect(page.locator('.dashboard-actions')).toBeVisible();
+      await expect(page.locator('.dashboard-list')).toBeVisible();
+      await expect(page.locator('.module-links')).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'Publicación y vigencia' })).toBeVisible();
       for (const route of matrix[role].allowed) {
         await expect(page.locator(`#admin-navigation a[href="${route}"]`)).toHaveCount(1);
       }
@@ -78,22 +102,44 @@ test.describe('matriz RBAC administrativa E2E', () => {
   }
 
   test('Admin rechaza POST de Noticias incluso con CSRF válido', async ({ page }) => {
-    await login(page, credentials.admin);
-    await page.goto('/admin/programs/create/');
-    const token = await page.locator('input[name="_csrf_token"]').inputValue();
-    const response = await page.request.post('/admin/news/', {
-      form: { _csrf_token: token, _action: 'archive', id: '999999999' },
-    });
-    expect(response.status()).toBe(403);
+    const label = uniqueLabel();
+    const fixture = runFixture({ action: 'create', kind: 'news', label });
+    const id = Number(fixture?.id || 0);
+    expect(id).toBeGreaterThan(0);
+    try {
+      await login(page, credentials.admin);
+      await page.goto('/admin/programs/create/');
+      const token = await page.locator('input[name="_csrf_token"]').inputValue();
+      const before = runFixture({ action: 'read', kind: 'news', label, id });
+      const response = await page.request.post('/admin/news/', {
+        form: { _csrf_token: token, _action: 'archive', id: String(id) },
+      });
+      expect(response.status()).toBe(403);
+      const after = runFixture({ action: 'read', kind: 'news', label, id });
+      expect(after).toEqual(before);
+    } finally {
+      runFixture({ action: 'delete', kind: 'news', label, id });
+    }
   });
 
   test('Editorial rechaza POST de Programación incluso con CSRF válido', async ({ page }) => {
-    await login(page, credentials.editorial);
-    await page.goto('/admin/news/create/');
-    const token = await page.locator('input[name="_csrf_token"]').inputValue();
-    const response = await page.request.post('/admin/programs/', {
-      form: { _csrf_token: token, _action: 'archive', id: '999999999' },
-    });
-    expect(response.status()).toBe(403);
+    const label = uniqueLabel();
+    const fixture = runFixture({ action: 'create', kind: 'program', label });
+    const id = Number(fixture?.id || 0);
+    expect(id).toBeGreaterThan(0);
+    try {
+      await login(page, credentials.editorial);
+      await page.goto('/admin/news/create/');
+      const token = await page.locator('input[name="_csrf_token"]').inputValue();
+      const before = runFixture({ action: 'read', kind: 'program', label, id });
+      const response = await page.request.post('/admin/programs/', {
+        form: { _csrf_token: token, _action: 'archive', id: String(id) },
+      });
+      expect(response.status()).toBe(403);
+      const after = runFixture({ action: 'read', kind: 'program', label, id });
+      expect(after).toEqual(before);
+    } finally {
+      runFixture({ action: 'delete', kind: 'program', label, id });
+    }
   });
 });
