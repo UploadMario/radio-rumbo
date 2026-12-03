@@ -1,0 +1,99 @@
+import { expect, test } from '@playwright/test';
+
+const credentials = {
+  superAdmin: { email: process.env.E2E_SUPERADMIN_EMAIL, password: process.env.E2E_SUPERADMIN_PASSWORD },
+  admin: { email: process.env.E2E_ADMIN_EMAIL, password: process.env.E2E_ADMIN_PASSWORD },
+  editorial: { email: process.env.E2E_EDITORIAL_EMAIL, password: process.env.E2E_EDITORIAL_PASSWORD },
+};
+const authRequired = process.env.E2E_AUTH_REQUIRED === '1';
+const configured = Object.values(credentials).every((account) => (
+  typeof account.email === 'string' && account.email !== ''
+  && typeof account.password === 'string' && account.password !== ''
+)) && authRequired;
+
+if (authRequired && !configured) {
+  throw new Error('La matriz RBAC requiere credenciales E2E de Super Admin, Admin y Editorial.');
+}
+
+const matrix = {
+  superAdmin: {
+    allowed: ['/admin/settings/', '/admin/programs/', '/admin/team/', '/admin/banners/', '/admin/urgent-notices/', '/admin/news/'],
+    denied: [{ path: '/admin/messages/', status: 404 }],
+  },
+  admin: {
+    allowed: ['/admin/programs/', '/admin/team/', '/admin/banners/', '/admin/urgent-notices/'],
+    denied: [
+      { path: '/admin/settings/', status: 403 },
+      { path: '/admin/news/', status: 403 },
+      { path: '/admin/messages/', status: 404 },
+    ],
+  },
+  editorial: {
+    allowed: ['/admin/news/'],
+    denied: [
+      { path: '/admin/settings/', status: 403 },
+      { path: '/admin/programs/', status: 403 },
+      { path: '/admin/team/', status: 403 },
+      { path: '/admin/banners/', status: 403 },
+      { path: '/admin/urgent-notices/', status: 403 },
+      { path: '/admin/messages/', status: 404 },
+    ],
+  },
+};
+
+async function login(page, account) {
+  await page.goto('/admin/login/');
+  await page.locator('input[name="identifier"]').fill(account.email);
+  await page.locator('input[name="password"]').fill(account.password);
+  await page.locator('form[action="/admin/login/"] button[type="submit"]').click();
+  await expect(page).toHaveURL(/\/admin\/dashboard\/?$/);
+}
+
+test.describe('matriz RBAC administrativa E2E', () => {
+  test.skip(!configured, 'Requiere E2E_AUTH_REQUIRED=1 y credenciales externas de los tres roles.');
+
+  for (const role of Object.keys(matrix)) {
+    test(`${role} respeta accesos GET de la matriz`, async ({ page }) => {
+      await login(page, credentials[role]);
+
+      await page.goto('/admin/dashboard/');
+      for (const route of matrix[role].allowed) {
+        await expect(page.locator(`#admin-navigation a[href="${route}"]`)).toHaveCount(1);
+      }
+      for (const route of [...matrix[role].denied, { path: '/admin/settings/' }, { path: '/admin/news/' }, { path: '/admin/programs/' }, { path: '/admin/team/' }, { path: '/admin/banners/' }, { path: '/admin/urgent-notices/' }]) {
+        if (!matrix[role].allowed.includes(route.path)) {
+          await expect(page.locator(`#admin-navigation a[href="${route.path}"]`)).toHaveCount(0);
+        }
+      }
+
+      for (const route of matrix[role].allowed) {
+        const response = await page.goto(route);
+        expect(response?.status(), `${role} debería acceder a ${route}`).toBe(200);
+      }
+      for (const route of matrix[role].denied) {
+        const response = await page.goto(route.path);
+        expect(response?.status(), `${role} debería recibir ${route.status} en ${route.path}`).toBe(route.status);
+      }
+    });
+  }
+
+  test('Admin rechaza POST de Noticias incluso con CSRF válido', async ({ page }) => {
+    await login(page, credentials.admin);
+    await page.goto('/admin/programs/create/');
+    const token = await page.locator('input[name="_csrf_token"]').inputValue();
+    const response = await page.request.post('/admin/news/', {
+      form: { _csrf_token: token, _action: 'archive', id: '999999999' },
+    });
+    expect(response.status()).toBe(403);
+  });
+
+  test('Editorial rechaza POST de Programación incluso con CSRF válido', async ({ page }) => {
+    await login(page, credentials.editorial);
+    await page.goto('/admin/news/create/');
+    const token = await page.locator('input[name="_csrf_token"]').inputValue();
+    const response = await page.request.post('/admin/programs/', {
+      form: { _csrf_token: token, _action: 'archive', id: '999999999' },
+    });
+    expect(response.status()).toBe(403);
+  });
+});
