@@ -45,6 +45,8 @@ CREATE TABLE news (
     category VARCHAR(80) NOT NULL DEFAULT 'General',
     status ENUM('draft', 'published', 'archived') NOT NULL DEFAULT 'draft',
     published_at DATETIME NULL,
+    image_path VARCHAR(255) NULL,
+    image_alt VARCHAR(180) NULL,
     created_by INT UNSIGNED NULL,
     updated_by INT UNSIGNED NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,

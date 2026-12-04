@@ -36,8 +36,10 @@ try {
     }
 
     $pdo->beginTransaction();
-    $find = $pdo->prepare('SELECT id, title, slug FROM news WHERE id = :id');
-    $findByTitle = $pdo->prepare('SELECT id, title, slug FROM news WHERE title = :title AND slug LIKE :prefix');
+    $find = $pdo->prepare('SELECT id, title, slug, image_path FROM news WHERE id = :id');
+    $findByTitle = $pdo->prepare(
+        'SELECT id, title, slug, image_path FROM news WHERE title = :title AND slug LIKE :prefix'
+    );
     $delete = $pdo->prepare(
         'DELETE FROM news
          WHERE id = :id AND title = :title AND slug LIKE :prefix'
@@ -80,6 +82,7 @@ try {
         }
         $title = (string) $row['title'];
         $id = (int) $row['id'];
+        $imagePath = (string) ($row['image_path'] ?? '');
         if (!in_array($title, $allowedTitles, true) || !str_starts_with((string) $row['slug'], 'e2e-')) {
             throw new RuntimeException('Fixture de noticia fuera del alcance seguro.');
         }
@@ -89,6 +92,19 @@ try {
             throw new RuntimeException('No se pudo eliminar exactamente un fixture E2E.');
         }
         $auditDelete->execute(['entity_type' => 'news', 'entity_id' => $id]);
+        if ($imagePath !== '') {
+            $prefix = '/uploads/e2e/news/';
+            $name = basename($imagePath);
+            $root = realpath(dirname(__DIR__, 3) . '/public/uploads/e2e/news');
+            $file = realpath(dirname(__DIR__, 3) . '/public/uploads/e2e/news/' . $name);
+            if (
+                str_starts_with($imagePath, $prefix) && preg_match('/^[a-f0-9]{32}\.(?:jpg|png|webp)$/', $name)
+                && $root !== false && $file !== false && str_starts_with($file, $root . DIRECTORY_SEPARATOR)
+                && is_file($file) && !unlink($file)
+            ) {
+                throw new RuntimeException('No se pudo limpiar la imagen del fixture E2E.');
+            }
+        }
     }
     $pdo->commit();
 } catch (Throwable) {

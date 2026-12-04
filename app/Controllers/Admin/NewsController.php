@@ -62,6 +62,8 @@ final class NewsController
             'category' => '',
             'status' => 'draft',
             'published_at' => '',
+            'image_path' => '',
+            'image_alt' => '',
         ], [], '/admin/news/create/', 'Crear noticia');
     }
 
@@ -76,7 +78,8 @@ final class NewsController
 
         if ($errors === []) {
             try {
-                $result = $this->newsService()->create($input, $user['id']);
+                $upload = is_array($input['_image_upload'] ?? null) ? $input['_image_upload'] : null;
+                $result = $this->newsService()->create($input, $user['id'], $upload);
                 $ok = $result['ok'];
                 $resultErrors = $result['errors'];
                 $resultData = $result['data'];
@@ -121,7 +124,8 @@ final class NewsController
 
         if ($errors === []) {
             try {
-                $result = $this->newsService()->update($id, $input, $user['id']);
+                $upload = is_array($input['_image_upload'] ?? null) ? $input['_image_upload'] : null;
+                $result = $this->newsService()->update($id, $input, $user['id'], $upload);
                 $ok = $result['ok'];
                 $resultErrors = $result['errors'];
                 $resultData = $result['data'];

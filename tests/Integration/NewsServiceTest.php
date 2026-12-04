@@ -31,6 +31,8 @@ final class NewsServiceTest extends TestCase
                 category TEXT NOT NULL,
                 status TEXT NOT NULL,
                 published_at TEXT NULL,
+                image_path TEXT NULL,
+                image_alt TEXT NULL,
                 created_by INTEGER NULL,
                 updated_by INTEGER NULL,
                 created_at TEXT DEFAULT CURRENT_TIMESTAMP,
@@ -88,6 +90,35 @@ final class NewsServiceTest extends TestCase
 
         self::assertCount(1, $published);
         self::assertSame('published', $published[0]['status']);
+    }
+
+    public function testUpdateWithoutUploadPreservesExistingImageReference(): void
+    {
+        $service = $this->service();
+        $created = $service->create([
+            'title' => 'Noticia con imagen',
+            'summary' => 'Resumen',
+            'body' => 'Contenido',
+            'category' => 'Huancayo',
+            'status' => 'draft',
+            'image_path' => '/uploads/news/existing.jpg',
+            'image_alt' => 'Imagen de referencia',
+        ], 1);
+        $id = (int) ($created['id'] ?? 0);
+
+        $service->update($id, [
+            'title' => 'Noticia actualizada',
+            'summary' => 'Resumen',
+            'body' => 'Contenido',
+            'category' => 'Huancayo',
+            'status' => 'draft',
+            'image_alt' => 'Texto actualizado',
+        ], 1);
+
+        $updated = $service->find($id);
+        self::assertIsArray($updated);
+        self::assertSame('/uploads/news/existing.jpg', $updated['image_path']);
+        self::assertSame('Texto actualizado', $updated['image_alt']);
     }
 
     private function service(): NewsService

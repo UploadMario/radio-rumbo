@@ -13,7 +13,8 @@ final class NewsService
     public function __construct(
         private ?News $news = null,
         private ?NewsValidator $validator = null,
-        private ?AuditLogService $audit = null
+        private ?AuditLogService $audit = null,
+        private ?MediaImageService $media = null
     ) {
     }
 
@@ -43,9 +44,10 @@ final class NewsService
 
     /**
      * @param array<string, mixed> $input
+     * @param array<string, mixed>|null $upload
      * @return array{ok:bool,errors:array<string,string>,id:int|null,data:array<string,mixed>}
      */
-    public function create(array $input, int $userId): array
+    public function create(array $input, int $userId, ?array $upload = null): array
     {
         $data = $this->normalize($input, $userId);
         $errors = $this->newsValidator()->validate($data);
@@ -54,7 +56,19 @@ final class NewsService
             return ['ok' => false, 'errors' => $errors, 'id' => null, 'data' => $data];
         }
 
-        $id = $this->repository()->create($data);
+        $stored = null;
+        try {
+            if ($upload !== null && (int) ($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                $stored = $this->mediaService()->store($upload, ImagePolicy::news());
+                $data['image_path'] = $stored;
+            }
+            $id = $this->repository()->create($data);
+        } catch (\Throwable $exception) {
+            if ($stored !== null) {
+                $this->mediaService()->removeIfOwned($stored, ImagePolicy::news());
+            }
+            throw $exception;
+        }
         $this->audit()->record($userId, 'news.create', 'news', $id, ['status' => $data['status']]);
 
         return ['ok' => true, 'errors' => [], 'id' => $id, 'data' => $data];
@@ -62,9 +76,10 @@ final class NewsService
 
     /**
      * @param array<string, mixed> $input
+     * @param array<string, mixed>|null $upload
      * @return array{ok:bool,errors:array<string,string>,data:array<string,mixed>}
      */
-    public function update(int $id, array $input, int $userId): array
+    public function update(int $id, array $input, int $userId, ?array $upload = null): array
     {
         $data = $this->normalize($input, $userId);
         $errors = $this->newsValidator()->validate($data);
@@ -73,7 +88,38 @@ final class NewsService
             return ['ok' => false, 'errors' => $errors, 'data' => $data];
         }
 
-        $this->repository()->update($id, $data);
+        $current = $this->repository()->find($id);
+        if (is_array($current)) {
+            $data['image_path'] = (string) ($current['image_path'] ?? '');
+            $data['image_alt'] = trim((string) ($input['image_alt'] ?? ($current['image_alt'] ?? '')));
+        }
+        $stored = null;
+        try {
+            if ($upload !== null && (int) ($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                $stored = $this->mediaService()->store($upload, ImagePolicy::news());
+                $data['image_path'] = $stored;
+            } elseif ((string) ($input['remove_image'] ?? '') === '1') {
+                $data['image_path'] = '';
+            }
+            $this->repository()->update($id, $data);
+        } catch (\Throwable $exception) {
+            if ($stored !== null) {
+                $this->mediaService()->removeIfOwned($stored, ImagePolicy::news());
+            }
+            throw $exception;
+        }
+        if ($stored !== null && is_array($current)) {
+            $oldPath = (string) ($current['image_path'] ?? '');
+            if ($oldPath !== '' && $oldPath !== $stored && !$this->imageReferencedElsewhere($oldPath, $id)) {
+                $this->mediaService()->removeIfOwned($oldPath, ImagePolicy::news());
+            }
+        }
+        if (
+            $stored === null && is_array($current) && (string) ($current['image_path'] ?? '') !== ''
+            && $data['image_path'] === '' && !$this->imageReferencedElsewhere((string) $current['image_path'], $id)
+        ) {
+            $this->mediaService()->removeIfOwned((string) $current['image_path'], ImagePolicy::news());
+        }
         $this->audit()->record($userId, 'news.update', 'news', $id, ['status' => $data['status']]);
 
         return ['ok' => true, 'errors' => [], 'data' => $data];
@@ -114,6 +160,8 @@ final class NewsService
             'published_at' => $status === NewsValidator::STATUS_PUBLISHED
                 ? ($publishedAt !== '' ? $publishedAt : date('Y-m-d H:i:s'))
                 : null,
+            'image_path' => trim((string) ($input['image_path'] ?? '')),
+            'image_alt' => trim((string) ($input['image_alt'] ?? '')),
             'user_id' => $userId,
         ];
     }
@@ -143,5 +191,19 @@ final class NewsService
         }
 
         return $this->audit;
+    }
+
+    private function imageReferencedElsewhere(string $path, int $exceptId): bool
+    {
+        return $this->repository()->countByImagePath($path, $exceptId) > 0;
+    }
+
+    private function mediaService(): MediaImageService
+    {
+        if (!$this->media instanceof MediaImageService) {
+            $this->media = new MediaImageService();
+        }
+
+        return $this->media;
     }
 }

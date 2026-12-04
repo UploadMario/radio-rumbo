@@ -19,7 +19,8 @@ final class News
     public function allForAdmin(): array
     {
         $statement = $this->pdo()->query(
-            'SELECT id, title, slug, summary, body, category, status, published_at, created_at, updated_at
+            'SELECT id, title, slug, summary, body, category, status, published_at,
+                    image_path, image_alt, created_at, updated_at
              FROM news
              ORDER BY created_at DESC, id DESC'
         );
@@ -33,7 +34,8 @@ final class News
     public function published(): array
     {
         $statement = $this->pdo()->prepare(
-            'SELECT id, title, slug, summary, body, category, status, published_at, created_at, updated_at
+            'SELECT id, title, slug, summary, body, category, status, published_at,
+                    image_path, image_alt, created_at, updated_at
              FROM news
              WHERE status = :status
              ORDER BY COALESCE(published_at, created_at) DESC, id DESC'
@@ -49,7 +51,8 @@ final class News
     public function find(int $id): ?array
     {
         $statement = $this->pdo()->prepare(
-            'SELECT id, title, slug, summary, body, category, status, published_at, created_at, updated_at
+            'SELECT id, title, slug, summary, body, category, status, published_at,
+                    image_path, image_alt, created_at, updated_at
              FROM news
              WHERE id = :id
              LIMIT 1'
@@ -66,8 +69,12 @@ final class News
     public function create(array $data): int
     {
         $statement = $this->pdo()->prepare(
-            'INSERT INTO news (title, slug, summary, body, category, status, published_at, created_by, updated_by)
-             VALUES (:title, :slug, :summary, :body, :category, :status, :published_at, :created_by, :updated_by)'
+            'INSERT INTO news
+                (title, slug, summary, body, category, status, published_at,
+                 image_path, image_alt, created_by, updated_by)
+             VALUES
+                (:title, :slug, :summary, :body, :category, :status, :published_at, :image_path, :image_alt,
+                 :created_by, :updated_by)'
         );
         $statement->execute($this->payload($data));
 
@@ -92,6 +99,8 @@ final class News
                  category = :category,
                  status = :status,
                  published_at = :published_at,
+                 image_path = :image_path,
+                 image_alt = :image_alt,
                  updated_by = :updated_by
              WHERE id = :id'
         );
@@ -135,6 +144,21 @@ final class News
         ];
     }
 
+    public function countByImagePath(string $imagePath, ?int $excludeId = null): int
+    {
+        $sql = 'SELECT COUNT(*) AS total FROM news WHERE image_path = :image_path';
+        $params = ['image_path' => $imagePath];
+        if ($excludeId !== null) {
+            $sql .= ' AND id <> :exclude_id';
+            $params['exclude_id'] = $excludeId;
+        }
+        $statement = $this->pdo()->prepare($sql);
+        $statement->execute($params);
+        $row = $statement->fetch();
+
+        return is_array($row) ? (int) $row['total'] : 0;
+    }
+
     /**
      * @param array<string, mixed> $data
      * @return array<string, mixed>
@@ -149,6 +173,8 @@ final class News
             'category' => (string) $data['category'],
             'status' => (string) $data['status'],
             'published_at' => $data['published_at'],
+            'image_path' => $data['image_path'],
+            'image_alt' => $data['image_alt'],
             'created_by' => $data['user_id'],
             'updated_by' => $data['user_id'],
         ];
