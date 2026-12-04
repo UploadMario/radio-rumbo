@@ -10,7 +10,9 @@ $rootPath = rr_bootstrap();
 $controller = new TeamController();
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
-    $controller->store(rr_default_content($rootPath), $_POST);
+    $input = $_POST;
+    $input['_image_upload'] = is_array($_FILES['image'] ?? null) ? $_FILES['image'] : null;
+    $controller->store(rr_default_content($rootPath), $input);
     return;
 }
 
