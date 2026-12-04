@@ -130,4 +130,30 @@ test.describe('ciclo E2E de banners', () => {
     expect((await page.request.get(replacementImageUrl)).ok()).toBeTruthy();
     expect((await page.request.get(previousImageUrl)).status()).toBe(404);
   });
+
+  test('edita campos sin nueva imagen y conserva la referencia vigente', async ({ page }) => {
+    const title = `E2E Keep ${Date.now()}`;
+    createdTitles.push(title);
+    await login(page);
+    await page.goto('/admin/banners/create/');
+    await page.locator('input[name="title"]').fill(title);
+    await page.locator('select[name="position"]').selectOption('home_middle');
+    await page.locator('select[name="status"]').selectOption('active');
+    await page.locator('input[name="image"]').setInputFiles(fixture);
+    await page.locator('form[enctype="multipart/form-data"] button[type="submit"]').click();
+
+    const row = page.locator('tr', { hasText: title });
+    await expect(row).toBeVisible();
+    const editUrl = await row.locator('a[href*="/admin/banners/edit/"]').getAttribute('href');
+    expect(editUrl).toBeTruthy();
+    await page.goto(editUrl);
+    const previousImageUrl = await page.locator('input[name="image_path"]').inputValue();
+    await page.locator('textarea[name="subtitle"]').fill('Solo texto actualizado');
+    await page.locator('form[enctype="multipart/form-data"] button[type="submit"]').click();
+    await expect(page.locator('tr', { hasText: title })).toBeVisible();
+
+    await page.goto(editUrl);
+    await expect(page.locator('input[name="image_path"]')).toHaveValue(previousImageUrl);
+    expect((await page.request.get(previousImageUrl)).ok()).toBeTruthy();
+  });
 });

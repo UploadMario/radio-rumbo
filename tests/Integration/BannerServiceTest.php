@@ -38,4 +38,29 @@ final class BannerServiceTest extends TestCase
 
         self::assertCount(1, $service->active());
     }
+
+    public function testDetectsSharedImageReferencesWithoutCountingCurrentBanner(): void
+    {
+        $service = new BannerService(new Banner($this->pdo));
+        $firstResult = $service->create([
+            'title' => 'Primero',
+            'image_path' => '/uploads/e2e/banners/shared.png',
+            'position' => 'home_middle',
+            'status' => 'active',
+        ]);
+        $first = (int) ($firstResult['id'] ?? 0);
+        self::assertGreaterThan(0, $first);
+
+        self::assertFalse($service->imageReferencedElsewhere('/uploads/e2e/banners/shared.png', $first));
+
+        $service->create([
+            'title' => 'Segundo',
+            'image_path' => '/uploads/e2e/banners/shared.png',
+            'position' => 'home_middle',
+            'status' => 'active',
+        ]);
+
+        self::assertTrue($service->imageReferencedElsewhere('/uploads/e2e/banners/shared.png', $first));
+        self::assertFalse($service->imageReferencedElsewhere('/uploads/e2e/banners/other.png', $first));
+    }
 }

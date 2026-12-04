@@ -132,7 +132,13 @@ final class BannerController
             }
 
             if ($result['ok'] === true) {
-                $this->removeStoredImage($oldImagePath);
+                if (
+                    $storedImagePath !== null
+                    && $oldImagePath !== $storedImagePath
+                    && !$this->bannerService()->imageReferencedElsewhere($oldImagePath, $id)
+                ) {
+                    $this->removeStoredImage($oldImagePath);
+                }
                 $this->audit()->record($user['id'], 'banner.update', 'banner', $id);
                 $this->sessions()->flash('success', 'Banner actualizado correctamente.');
                 $this->redirect('/admin/banners/');
