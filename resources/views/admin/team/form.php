@@ -22,7 +22,7 @@ $heading = is_string($heading ?? null) ? $heading : 'Integrante';
         <label>Rol<input type="text" name="role" value="<?= $e((string) ($old['role'] ?? '')) ?>"><?php if (isset($errors['role'])): ?><small><?= $e((string) $errors['role']) ?></small><?php endif; ?></label>
         <label>Programa asociado<input type="text" name="program_name" value="<?= $e((string) ($old['program_name'] ?? '')) ?>"></label>
         <label>Biografia<textarea name="bio" rows="4"><?= $e((string) ($old['bio'] ?? '')) ?></textarea></label>
-        <label>Foto o avatar manual<input type="text" name="photo_path" value="<?= $e((string) ($old['photo_path'] ?? '')) ?>" placeholder="/assets/img/radio-rumbo-logo.png"></label>
+        <label>Foto o avatar existente<input type="text" name="photo_path" value="<?= $e((string) ($old['photo_path'] ?? '')) ?>" placeholder="/assets/img/radio-rumbo-logo.png"><?php if (isset($errors['photo_path'])): ?><small><?= $e((string) $errors['photo_path']) ?></small><?php endif; ?></label>
         <label>Subir foto (JPG, PNG o WebP; máximo 5 MB)<input data-media-image data-media-area="team" type="file" name="image" accept="image/jpeg,image/png,image/webp" aria-describedby="team-image-help"><small id="team-image-help">La carga reemplaza la ruta manual cuando se guarda. El servidor comprobará formato, tamaño y dimensiones.</small></label>
         <?php if ((string) ($old['photo_path'] ?? '') !== ''): ?>
             <div class="admin-media-current">

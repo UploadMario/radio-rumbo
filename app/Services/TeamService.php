@@ -80,13 +80,16 @@ final class TeamService
     public function update(int $id, array $input, ?array $upload = null): array
     {
         $data = $this->normalize($input);
+        $current = $this->repository()->find($id);
+        if (is_array($current) && (string) ($data['photo_path'] ?? '') === '') {
+            $data['photo_path'] = (string) ($current['photo_path'] ?? '');
+        }
         $errors = $this->teamValidator()->validate($data);
 
         if ($errors !== []) {
             return ['ok' => false, 'errors' => $errors, 'data' => $data];
         }
 
-        $current = $this->repository()->find($id);
         if (is_array($current) && (string) ($input['remove_photo'] ?? '') === '1') {
             $data['photo_path'] = '';
         } elseif (is_array($current) && (string) ($data['photo_path'] ?? '') === '') {
