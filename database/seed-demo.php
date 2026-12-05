@@ -11,13 +11,57 @@ if (is_file($root . '/.env')) {
     Dotenv::createImmutable($root)->safeLoad();
 }
 
+$env = static fn (string $key, string $default = ''): string => trim((string) (getenv($key) ?: ($_ENV[$key] ?? $_SERVER[$key] ?? $default)));
 $apply = in_array('--apply', $argv, true);
 $preview = !$apply;
-$env = static fn (string $key, string $default = ''): string => trim((string) (getenv($key) ?: ($_ENV[$key] ?? $_SERVER[$key] ?? $default)));
+$appEnvironment = strtolower($env('APP_ENV'));
+$databaseName = $env('DB_DATABASE');
 
-if ($env('APP_ENV') !== 'local') {
-    fwrite(STDERR, "Abortado: seed-demo.php exige APP_ENV=local.\n");
+if ($apply && ($appEnvironment !== 'e2e' || $databaseName !== 'radio_rumbo_e2e')) {
+    fwrite(STDERR, "Abortado: --apply solo admite APP_ENV=e2e y DB_DATABASE=radio_rumbo_e2e.\n");
     exit(1);
+}
+if (!$apply && !in_array($appEnvironment, ['local', 'e2e'], true)) {
+    fwrite(STDERR, "Abortado: la vista previa exige APP_ENV=local o APP_ENV=e2e.\n");
+    exit(1);
+}
+
+/** @var list<array{email:string,name:string,role:string,password_hash:string}> $seedUsers */
+$seedUsers = [];
+$usersFile = $env('DEMO_SEED_USERS_FILE');
+if ($usersFile !== '') {
+    $usersPath = realpath($usersFile);
+    if ($usersPath === false || !is_file($usersPath)) {
+        throw new RuntimeException('DEMO_SEED_USERS_FILE no es legible.');
+    }
+    $decodedUsers = json_decode((string) file_get_contents($usersPath), true, 512, JSON_THROW_ON_ERROR);
+    if (!is_array($decodedUsers)) {
+        throw new RuntimeException('DEMO_SEED_USERS_FILE debe contener una lista JSON.');
+    }
+    foreach ($decodedUsers as $user) {
+        if (!is_array($user) || !is_string($user['email'] ?? null) || !is_string($user['name'] ?? null)
+            || !is_string($user['role'] ?? null) || !is_string($user['password_hash'] ?? null)
+            || !filter_var($user['email'], FILTER_VALIDATE_EMAIL)
+            || !in_array($user['role'], ['Super Admin', 'Admin', 'Editorial'], true)
+            || strlen($user['password_hash']) < 20
+        ) {
+            throw new RuntimeException('DEMO_SEED_USERS_FILE contiene un usuario inválido.');
+        }
+        $seedUsers[] = [
+            'email' => $user['email'],
+            'name' => $user['name'],
+            'role' => $user['role'],
+            'password_hash' => $user['password_hash'],
+        ];
+    }
+    $emails = array_column($seedUsers, 'email');
+    $roleCounts = array_count_values(array_column($seedUsers, 'role'));
+    if (count($seedUsers) !== count(array_unique($emails)) || count($seedUsers) !== 5
+        || ($roleCounts['Super Admin'] ?? 0) !== 1
+        || ($roleCounts['Admin'] ?? 0) !== 2 || ($roleCounts['Editorial'] ?? 0) !== 2
+    ) {
+        throw new RuntimeException('DEMO_SEED_USERS_FILE debe contener 1 Super Admin, 2 Admin y 2 Editorial.');
+    }
 }
 
 $records = [
@@ -27,18 +71,18 @@ $records = [
         ['name' => '[DEMO] Programa archivado', 'slug' => 'demo-programa-archivado', 'description' => 'Registro inactivo para validar filtros administrativos.', 'host_name' => 'Equipo de demostración', 'day_of_week' => 'sunday', 'start_time' => '20:00:00', 'end_time' => '21:00:00', 'category' => 'Demostración', 'is_active' => 0, 'display_order' => 9003],
     ],
     'news' => [
-        ['title' => '[DEMO] Noticias de prueba', 'slug' => 'demo-noticias-prueba', 'summary' => 'Publicación ficticia identificada para validación local.', 'body' => 'Este contenido existe únicamente para probar el flujo editorial de Radio Rumbo.', 'category' => 'Demostración', 'status' => 'published', 'published_at' => '2026-01-15 09:00:00'],
-        ['title' => '[DEMO] Borrador editorial', 'slug' => 'demo-borrador-editorial', 'summary' => 'No debe aparecer en el frontend público.', 'body' => 'Borrador local para probar estados de publicación.', 'category' => 'Demostración', 'status' => 'draft', 'published_at' => null],
-        ['title' => '[DEMO] Título largo para pruebas de reflujo y lectura', 'slug' => 'demo-titulo-largo-reflujo', 'summary' => 'Contenido para comprobar composición responsive.', 'body' => 'Texto de demostración para revisar longitudes y espacios.', 'category' => 'Demostración', 'status' => 'published', 'published_at' => '2026-01-16 09:00:00'],
+        ['title' => '[DEMO] Noticias de prueba', 'slug' => 'demo-noticias-prueba', 'summary' => 'Publicación ficticia identificada para validación local.', 'body' => 'Este contenido existe únicamente para probar el flujo editorial de Radio Rumbo.', 'category' => 'Demostración', 'status' => 'published', 'published_at' => '2026-01-15 09:00:00', 'image_path' => null, 'image_alt' => null],
+        ['title' => '[DEMO] Borrador editorial', 'slug' => 'demo-borrador-editorial', 'summary' => 'No debe aparecer en el frontend público.', 'body' => 'Borrador local para probar estados de publicación.', 'category' => 'Demostración', 'status' => 'draft', 'published_at' => null, 'image_path' => null, 'image_alt' => null],
+        ['title' => '[DEMO] Título largo para pruebas de reflujo y lectura', 'slug' => 'demo-titulo-largo-reflujo', 'summary' => 'Contenido para comprobar composición responsive.', 'body' => 'Texto de demostración para revisar longitudes y espacios.', 'category' => 'Demostración', 'status' => 'published', 'published_at' => '2026-01-16 09:00:00', 'image_path' => null, 'image_alt' => null],
     ],
     'team_members' => [
-        ['name' => '[DEMO] Voz de prueba', 'role' => 'Perfil ficticio de validación', 'program_name' => '[DEMO] Rumbo Mañanero', 'bio' => 'Registro local de demostración; no representa personal real.', 'photo_path' => null, 'is_active' => 1, 'display_order' => 9001],
-        ['name' => '[DEMO] Producción de prueba', 'role' => 'Perfil ficticio archivado', 'program_name' => '', 'bio' => 'Registro inactivo para validar administración.', 'photo_path' => null, 'is_active' => 0, 'display_order' => 9002],
+        ['name' => '[DEMO] Voz de prueba', 'role' => 'Perfil ficticio de validación', 'program_name' => '[DEMO] Rumbo Mañanero', 'bio' => 'Registro local de demostración; no representa personal real.', 'photo_path' => null, 'facebook_url' => null, 'instagram_url' => null, 'is_active' => 1, 'display_order' => 9001],
+        ['name' => '[DEMO] Producción de prueba', 'role' => 'Perfil ficticio archivado', 'program_name' => '', 'bio' => 'Registro inactivo para validar administración.', 'photo_path' => null, 'facebook_url' => null, 'instagram_url' => null, 'is_active' => 0, 'display_order' => 9002],
     ],
     'banners' => [
-        ['title' => '[DEMO] Banner principal', 'subtitle' => 'Pieza local para validar banners.', 'image_path' => '/assets/img/radio-rumbo-claim.png', 'link_url' => '/en-vivo/', 'position' => 'home_hero', 'status' => 'active', 'display_order' => 9001],
-        ['title' => '[DEMO] Banner secundario', 'subtitle' => 'Pieza local de demostración.', 'image_path' => '/assets/img/radio-rumbo-isotype.png', 'link_url' => '/programacion/', 'position' => 'home_middle', 'status' => 'active', 'display_order' => 9002],
-        ['title' => '[DEMO] Banner inactivo', 'subtitle' => 'No debe aparecer públicamente.', 'image_path' => null, 'link_url' => '', 'position' => 'footer', 'status' => 'inactive', 'display_order' => 9003],
+        ['title' => '[DEMO] Banner principal', 'subtitle' => 'Pieza local para validar banners.', 'image_path' => '/assets/img/radio-rumbo-claim.png', 'link_url' => '/en-vivo/', 'position' => 'home_hero', 'status' => 'active', 'start_at' => null, 'end_at' => null, 'display_order' => 9001],
+        ['title' => '[DEMO] Banner secundario', 'subtitle' => 'Pieza local de demostración.', 'image_path' => '/assets/img/radio-rumbo-isotype.png', 'link_url' => '/programacion/', 'position' => 'home_middle', 'status' => 'active', 'start_at' => null, 'end_at' => null, 'display_order' => 9002],
+        ['title' => '[DEMO] Banner inactivo', 'subtitle' => 'No debe aparecer públicamente.', 'image_path' => null, 'link_url' => '', 'position' => 'footer', 'status' => 'inactive', 'start_at' => null, 'end_at' => null, 'display_order' => 9003],
     ],
 ];
 
@@ -115,22 +159,24 @@ foreach ($scheduleDays as $day) {
     }
 }
 for ($index = 4; $index <= 12; $index++) {
-    $records['news'][] = ['title' => '[DEMO] Nota editorial ' . $index, 'slug' => 'demo-nota-editorial-' . $index, 'summary' => 'Contenido local para validar listados y reflujo.', 'body' => 'Texto de demostracion para el flujo editorial.', 'category' => 'Demostracion', 'status' => 'published', 'published_at' => '2026-02-' . str_pad((string) $index, 2, '0', STR_PAD_LEFT) . ' 09:00:00'];
+    $records['news'][] = ['title' => '[DEMO] Nota editorial ' . $index, 'slug' => 'demo-nota-editorial-' . $index, 'summary' => 'Contenido local para validar listados y reflujo.', 'body' => 'Texto de demostracion para el flujo editorial.', 'category' => 'Demostracion', 'status' => 'published', 'published_at' => '2026-02-' . str_pad((string) $index, 2, '0', STR_PAD_LEFT) . ' 09:00:00', 'image_path' => null, 'image_alt' => null];
 }
-for ($index = 3; $index <= 7; $index++) {
-    $records['team_members'][] = ['name' => '[DEMO] Perfil ' . $index, 'role' => 'Colaborador de demostracion', 'program_name' => '', 'bio' => 'Registro local sin representar personal real.', 'photo_path' => null, 'is_active' => 1, 'display_order' => 9010 + $index];
+for ($index = 3; $index <= 8; $index++) {
+    $records['team_members'][] = ['name' => '[DEMO] Perfil ' . $index, 'role' => 'Colaborador de demostracion', 'program_name' => '', 'bio' => 'Registro local sin representar personal real.', 'photo_path' => null, 'facebook_url' => null, 'instagram_url' => null, 'is_active' => 1, 'display_order' => 9010 + $index];
 }
-for ($index = 4; $index <= 7; $index++) {
-    $records['banners'][] = ['title' => '[DEMO] Banner ' . $index, 'subtitle' => 'Pieza local de demostracion.', 'image_path' => null, 'link_url' => '/en-vivo/', 'position' => 'home_middle', 'status' => 'active', 'display_order' => 9010 + $index];
+for ($index = 4; $index <= 8; $index++) {
+    $records['banners'][] = ['title' => '[DEMO] Banner ' . $index, 'subtitle' => 'Pieza local de demostracion.', 'image_path' => null, 'link_url' => '/en-vivo/', 'position' => 'home_middle', 'status' => 'active', 'start_at' => null, 'end_at' => null, 'display_order' => 9010 + $index];
 }
 $records['urgent_notices'] = [
     ['title' => '[DEMO] Aviso de prueba', 'message' => 'Aviso local para verificar la barra informativa.', 'type' => 'info', 'status' => 'active', 'start_at' => '2026-01-01 00:00:00', 'end_at' => '2030-01-01 00:00:00', 'display_order' => 9001],
     ['title' => '[DEMO] Aviso archivado', 'message' => 'No debe aparecer en el frontend publico.', 'type' => 'event', 'status' => 'archived', 'start_at' => null, 'end_at' => null, 'display_order' => 9002],
+    ['title' => '[DEMO] Aviso futuro', 'message' => 'Aviso local fuera de la ventana actual.', 'type' => 'warning', 'status' => 'inactive', 'start_at' => null, 'end_at' => null, 'display_order' => 9003],
 ];
 
 foreach ($records as $table => $items) {
     printf("%s: %d registros previstos\n", $table, count($items));
 }
+printf("users: %d usuarios demo externos previstos\n", count($seedUsers));
 echo "Cobertura prevista:\n";
 foreach ($coverage as $day => $result) {
     printf("  %s: %.2f horas, %d minutos sin cubrir, %d solapamientos\n", $day, $result['hours'], $result['gaps'], $result['overlaps']);
@@ -139,10 +185,18 @@ echo $coverageSafe ? "Parrilla demo sin huecos ni solapamientos previstos.\n" : 
 if ($preview) {
     try {
         $schemaDatabase = Database::connection()->query('SELECT DATABASE()')->fetchColumn();
-        if ($schemaDatabase !== 'radio_rumbo') {
-            echo "Validacion de esquema no realizada: la conexion no apunta a radio_rumbo.\n";
+        if (!in_array($schemaDatabase, ['radio_rumbo', 'radio_rumbo_e2e'], true)) {
+            echo "Validacion de esquema no realizada: la conexion no apunta a una base Radio Rumbo permitida.\n";
         } else {
-            $required = ['programs' => ['name', 'slug', 'description', 'host_name', 'day_of_week', 'start_time', 'end_time', 'category', 'is_active', 'display_order'], 'news' => ['title', 'slug', 'summary', 'body', 'category', 'status', 'published_at'], 'team_members' => ['name', 'role', 'program_name', 'bio', 'photo_path', 'is_active', 'display_order'], 'banners' => ['title', 'image_path', 'status'], 'urgent_notices' => ['title', 'message', 'type', 'status', 'start_at', 'end_at', 'display_order']];
+            $required = [
+                'roles' => ['name'],
+                'users' => ['role_id', 'name', 'email', 'password_hash', 'status'],
+                'programs' => ['name', 'slug', 'description', 'host_name', 'day_of_week', 'start_time', 'end_time', 'category', 'is_active', 'display_order'],
+                'news' => ['title', 'slug', 'summary', 'body', 'category', 'status', 'published_at', 'image_path', 'image_alt'],
+                'team_members' => ['name', 'role', 'program_name', 'bio', 'photo_path', 'facebook_url', 'instagram_url', 'is_active', 'display_order'],
+                'banners' => ['title', 'subtitle', 'image_path', 'link_url', 'position', 'status', 'start_at', 'end_at', 'display_order'],
+                'urgent_notices' => ['title', 'message', 'type', 'status', 'start_at', 'end_at', 'display_order'],
+            ];
             foreach ($required as $table => $columns) {
                 $check = Database::connection()->prepare('SELECT COLUMN_NAME FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = :table');
                 $check->execute(['table' => $table]);
@@ -156,20 +210,108 @@ if ($preview) {
     } catch (Throwable $exception) {
         echo "Validacion de esquema no realizada: " . $exception->getMessage() . "\n";
         echo "La vista previa de datos no implica compatibilidad estructural.\n";
+        echo "Vista previa detenida; no se modificó la base de datos.\n";
+        exit(2);
     }
     echo "Vista previa completada; no se modificó la base de datos.\n";
     exit(0);
 }
 
-if ($env('DEMO_SEED_BACKUP_CONFIRMED') !== '1') {
-    fwrite(STDERR, "Abortado: confirma un respaldo verificable con DEMO_SEED_BACKUP_CONFIRMED=1.\n");
+if ($env('DEMO_SEED_ALLOW_WRITE') !== '1') {
+    fwrite(STDERR, "Abortado: la aplicación requiere DEMO_SEED_ALLOW_WRITE=1 en la instancia E2E desechable.\n");
     exit(1);
 }
 
 $pdo = Database::connection();
 $database = (string) $pdo->query('SELECT DATABASE()')->fetchColumn();
-if ($database !== 'radio_rumbo') {
-    throw new RuntimeException('Abortado: la conexión no apunta a radio_rumbo.');
+if ($database !== 'radio_rumbo_e2e') {
+    throw new RuntimeException('Abortado: la conexión no apunta a radio_rumbo_e2e.');
+}
+
+$storedMedia = [];
+try {
+$mediaRootInput = $env('DEMO_SEED_MEDIA_DIR');
+if ($mediaRootInput !== '') {
+    $mediaRoot = realpath($mediaRootInput);
+    if ($mediaRoot === false || !is_dir($mediaRoot)) {
+        throw new RuntimeException('DEMO_SEED_MEDIA_DIR no es un directorio válido.');
+    }
+
+    $mediaService = new \App\Services\MediaImageService();
+    $existingNews = $pdo->prepare('SELECT COUNT(*) FROM news WHERE slug = :slug');
+    $existingTeam = $pdo->prepare('SELECT COUNT(*) FROM team_members WHERE name = :name');
+    $existingBanners = $pdo->prepare('SELECT COUNT(*) FROM banners WHERE title = :title');
+    $safeSource = static function (string $root, string $candidate): ?string {
+        $resolved = realpath($candidate);
+        if ($resolved === false || !is_file($resolved) || !str_starts_with($resolved, $root . DIRECTORY_SEPARATOR)) {
+            return null;
+        }
+
+        return $resolved;
+    };
+
+    $wallpapers = glob($mediaRoot . '/WLP/*.jpg') ?: [];
+    $wallpaperSources = [];
+    foreach ($wallpapers as $wallpaper) {
+        $source = $safeSource($mediaRoot, $wallpaper);
+        $dimensions = $source !== null ? @getimagesize($source) : false;
+        if (
+            $source !== null && (filesize($source) ?: 0) <= 5242880 && is_array($dimensions)
+            && (int) $dimensions[0] <= 4000 && (int) $dimensions[1] <= 4000
+            && ((int) $dimensions[0] * (int) $dimensions[1]) <= 8000000
+        ) {
+            $wallpaperSources[] = $source;
+        }
+    }
+    $newsSource = $wallpaperSources[0] ?? null;
+    if ($newsSource !== null) {
+        $existingNews->execute(['slug' => $records['news'][0]['slug']]);
+        if ((int) $existingNews->fetchColumn() === 0) {
+            $storedMedia[] = $mediaService->importLocal($newsSource, \App\Services\ImagePolicy::news());
+            $records['news'][0]['image_path'] = $storedMedia[array_key_last($storedMedia)];
+            $records['news'][0]['image_alt'] = 'Imagen de demostración editorial';
+        }
+    }
+
+    foreach (glob($mediaRoot . '/avatars/avatar-*.png') ?: [] as $index => $avatar) {
+        if (!isset($records['team_members'][$index])) {
+            break;
+        }
+        $source = $safeSource($mediaRoot, $avatar);
+        if ($source === null) {
+            continue;
+        }
+        $existingTeam->execute(['name' => $records['team_members'][$index]['name']]);
+        if ((int) $existingTeam->fetchColumn() > 0) {
+            continue;
+        }
+        $storedMedia[] = $mediaService->importLocal($source, \App\Services\ImagePolicy::team());
+        $records['team_members'][$index]['photo_path'] = $storedMedia[array_key_last($storedMedia)];
+    }
+
+    foreach (array_slice($wallpaperSources, 0, 2) as $index => $source) {
+        if (!isset($records['banners'][$index])) {
+            break;
+        }
+        $existingBanners->execute(['title' => $records['banners'][$index]['title']]);
+        if ((int) $existingBanners->fetchColumn() > 0) {
+            continue;
+        }
+        $storedMedia[] = $mediaService->importLocal($source, \App\Services\ImagePolicy::banners());
+        $records['banners'][$index]['image_path'] = $storedMedia[array_key_last($storedMedia)];
+    }
+}
+} catch (Throwable $exception) {
+    if ($storedMedia !== []) {
+        $mediaService ??= new \App\Services\MediaImageService();
+        foreach ($storedMedia as $reference) {
+            $policy = str_starts_with($reference, 'private://news/')
+                ? \App\Services\ImagePolicy::news()
+                : (str_contains($reference, '/team/') ? \App\Services\ImagePolicy::team() : \App\Services\ImagePolicy::banners());
+            $mediaService->removeIfOwned($reference, $policy);
+        }
+    }
+    throw $exception;
 }
 
 $pdo->beginTransaction();
@@ -177,6 +319,33 @@ try {
     $inserted = 0;
     $skipped = 0;
     $reconciled = 0;
+    if ($seedUsers !== []) {
+        $roles = $pdo->query('SELECT id, name FROM roles')->fetchAll(PDO::FETCH_KEY_PAIR);
+        $findUser = $pdo->prepare('SELECT id FROM users WHERE email = :email LIMIT 1');
+        $insertUser = $pdo->prepare(
+            'INSERT INTO users (role_id, name, email, password_hash, status)
+             VALUES (:role_id, :name, :email, :password_hash, :status)'
+        );
+        foreach ($seedUsers as $user) {
+            $roleId = $roles[$user['role']] ?? null;
+            if ($roleId === null) {
+                throw new RuntimeException('Falta el rol requerido para un usuario demo.');
+            }
+            $findUser->execute(['email' => $user['email']]);
+            if ($findUser->fetchColumn() !== false) {
+                $skipped++;
+                continue;
+            }
+            $insertUser->execute([
+                'role_id' => (int) $roleId,
+                'name' => $user['name'],
+                'email' => $user['email'],
+                'password_hash' => $user['password_hash'],
+                'status' => 'active',
+            ]);
+            $inserted++;
+        }
+    }
     $reconcile = $pdo->prepare('UPDATE programs SET day_of_week = :day_of_week, start_time = :start_time, end_time = :end_time WHERE slug = :slug AND name LIKE :demo_name');
     foreach ($demoReconciliation as $slug => $schedule) {
         $reconcile->execute($schedule + ['slug' => $slug, 'demo_name' => '[DEMO]%']);
@@ -188,22 +357,28 @@ try {
         $program->execute($params);
         $program->rowCount() === 1 ? $inserted++ : $skipped++;
     }
-    $news = $pdo->prepare('INSERT INTO news (title, slug, summary, body, category, status, published_at) SELECT :title, :slug, :summary, :body, :category, :status, :published_at FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM news WHERE slug = :slug_check)');
+    $news = $pdo->prepare('INSERT INTO news (title, slug, summary, body, category, status, published_at, image_path, image_alt) SELECT :title, :slug, :summary, :body, :category, :status, :published_at, :image_path, :image_alt FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM news WHERE slug = :slug_check)');
     foreach ($records['news'] as $row) {
         $news->execute($row + ['slug_check' => $row['slug']]);
         $news->rowCount() === 1 ? $inserted++ : $skipped++;
     }
-    $team = $pdo->prepare('INSERT INTO team_members (name, role, program_name, bio, photo_path, is_active, display_order) SELECT :name, :role, :program_name, :bio, :photo_path, :is_active, :display_order FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM team_members WHERE name = :name_check)');
+    $team = $pdo->prepare('INSERT INTO team_members (name, role, program_name, bio, photo_path, facebook_url, instagram_url, is_active, display_order) SELECT :name, :role, :program_name, :bio, :photo_path, :facebook_url, :instagram_url, :is_active, :display_order FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM team_members WHERE name = :name_check)');
     foreach ($records['team_members'] as $row) {
         $team->execute($row + ['name_check' => $row['name']]);
         $team->rowCount() === 1 ? $inserted++ : $skipped++;
     }
-    $banner = $pdo->prepare('INSERT INTO banners (title, image_path, status) SELECT :title, :image_path, :status FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM banners WHERE title = :title_check)');
+    $banner = $pdo->prepare('INSERT INTO banners (title, subtitle, image_path, link_url, position, status, start_at, end_at, display_order) SELECT :title, :subtitle, :image_path, :link_url, :position, :status, :start_at, :end_at, :display_order FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM banners WHERE title = :title_check)');
     foreach ($records['banners'] as $row) {
         $banner->execute([
             'title' => $row['title'],
+            'subtitle' => $row['subtitle'],
             'image_path' => $row['image_path'],
+            'link_url' => $row['link_url'],
+            'position' => $row['position'],
             'status' => $row['status'],
+            'start_at' => $row['start_at'],
+            'end_at' => $row['end_at'],
+            'display_order' => $row['display_order'],
             'title_check' => $row['title'],
         ]);
         $banner->rowCount() === 1 ? $inserted++ : $skipped++;
@@ -223,6 +398,15 @@ try {
 } catch (Throwable $exception) {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
+    }
+    if ($storedMedia !== []) {
+        $mediaService ??= new \App\Services\MediaImageService();
+        foreach ($storedMedia as $reference) {
+            $policy = str_starts_with($reference, 'private://news/')
+                ? \App\Services\ImagePolicy::news()
+                : (str_contains($reference, '/team/') ? \App\Services\ImagePolicy::team() : \App\Services\ImagePolicy::banners());
+            $mediaService->removeIfOwned($reference, $policy);
+        }
     }
     throw $exception;
 }
