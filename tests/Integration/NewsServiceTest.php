@@ -53,6 +53,7 @@ final class NewsServiceTest extends TestCase
 
         self::assertTrue($result['ok']);
         self::assertSame('ultimas-noticias-de-huancayo', $result['data']['slug']);
+        self::assertSame('', $result['data']['image_path']);
     }
 
     public function testRejectsNewsWithoutTitle(): void
@@ -95,16 +96,25 @@ final class NewsServiceTest extends TestCase
     public function testUpdateWithoutUploadPreservesExistingImageReference(): void
     {
         $service = $this->service();
-        $created = $service->create([
+        $statement = $this->pdo->prepare(
+            'INSERT INTO news
+                (title, slug, summary, body, category, status, image_path, image_alt, created_by, updated_by)
+             VALUES
+                (:title, :slug, :summary, :body, :category, :status, :image_path, :image_alt, :created_by, :updated_by)'
+        );
+        $statement->execute([
             'title' => 'Noticia con imagen',
+            'slug' => 'noticia-con-imagen',
             'summary' => 'Resumen',
             'body' => 'Contenido',
             'category' => 'Huancayo',
             'status' => 'draft',
             'image_path' => '/uploads/news/existing.jpg',
             'image_alt' => 'Imagen de referencia',
-        ], 1);
-        $id = (int) ($created['id'] ?? 0);
+            'created_by' => 1,
+            'updated_by' => 1,
+        ]);
+        $id = (int) $this->pdo->lastInsertId();
 
         $service->update($id, [
             'title' => 'Noticia actualizada',
@@ -119,6 +129,31 @@ final class NewsServiceTest extends TestCase
         self::assertIsArray($updated);
         self::assertSame('/uploads/news/existing.jpg', $updated['image_path']);
         self::assertSame('Texto actualizado', $updated['image_alt']);
+    }
+
+    public function testValidationFailurePreservesExistingImageReferenceForTheForm(): void
+    {
+        $service = $this->service();
+        $this->pdo->exec(
+            "INSERT INTO news
+                (title, slug, summary, body, category, status, image_path, image_alt, created_by, updated_by)
+             VALUES ('Con portada', 'con-portada', 'Resumen', 'Contenido', 'Huancayo', 'draft',
+                     'private://news/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg', 'Portada', 1, 1)"
+        );
+        $id = (int) $this->pdo->lastInsertId();
+
+        $result = $service->update($id, [
+            'title' => 'Con portada',
+            'summary' => 'Resumen',
+            'body' => 'Contenido',
+            'category' => 'Huancayo',
+            'status' => 'draft',
+            'image_alt' => str_repeat('x', 181),
+        ], 1);
+
+        self::assertFalse($result['ok']);
+        self::assertArrayHasKey('image_alt', $result['errors']);
+        self::assertSame('private://news/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.jpg', $result['data']['image_path']);
     }
 
     private function service(): NewsService

@@ -82,16 +82,15 @@ final class NewsService
     public function update(int $id, array $input, int $userId, ?array $upload = null): array
     {
         $data = $this->normalize($input, $userId);
-        $errors = $this->newsValidator()->validate($data);
-
-        if ($errors !== []) {
-            return ['ok' => false, 'errors' => $errors, 'data' => $data];
-        }
-
         $current = $this->repository()->find($id);
         if (is_array($current)) {
             $data['image_path'] = (string) ($current['image_path'] ?? '');
             $data['image_alt'] = trim((string) ($input['image_alt'] ?? ($current['image_alt'] ?? '')));
+        }
+        $errors = $this->newsValidator()->validate($data);
+
+        if ($errors !== []) {
+            return ['ok' => false, 'errors' => $errors, 'data' => $data];
         }
         $stored = null;
         try {
@@ -160,7 +159,8 @@ final class NewsService
             'published_at' => $status === NewsValidator::STATUS_PUBLISHED
                 ? ($publishedAt !== '' ? $publishedAt : date('Y-m-d H:i:s'))
                 : null,
-            'image_path' => trim((string) ($input['image_path'] ?? '')),
+            // Las referencias editoriales solo pueden ser generadas por MediaImageService.
+            'image_path' => '',
             'image_alt' => trim((string) ($input['image_alt'] ?? '')),
             'user_id' => $userId,
         ];

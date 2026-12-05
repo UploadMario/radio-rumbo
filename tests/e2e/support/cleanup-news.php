@@ -47,6 +47,8 @@ try {
     $auditDelete = $pdo->prepare(
         'DELETE FROM audit_logs WHERE entity_type = :entity_type AND entity_id = :entity_id'
     );
+    $references = $pdo->prepare('SELECT COUNT(*) FROM news WHERE image_path = :image_path');
+    $filesToRemove = [];
     foreach ($fixtures as $fixture) {
         if (!is_array($fixture) || !isset($fixture['id'])) {
             throw new RuntimeException('Fixture de noticia inválido.');
@@ -92,21 +94,29 @@ try {
             throw new RuntimeException('No se pudo eliminar exactamente un fixture E2E.');
         }
         $auditDelete->execute(['entity_type' => 'news', 'entity_id' => $id]);
-        if ($imagePath !== '') {
-            $prefix = '/uploads/e2e/news/';
-            $name = basename($imagePath);
-            $root = realpath(dirname(__DIR__, 3) . '/public/uploads/e2e/news');
-            $file = realpath(dirname(__DIR__, 3) . '/public/uploads/e2e/news/' . $name);
-            if (
-                str_starts_with($imagePath, $prefix) && preg_match('/^[a-f0-9]{32}\.(?:jpg|png|webp)$/', $name)
-                && $root !== false && $file !== false && str_starts_with($file, $root . DIRECTORY_SEPARATOR)
-                && is_file($file) && !unlink($file)
-            ) {
-                throw new RuntimeException('No se pudo limpiar la imagen del fixture E2E.');
-            }
+        if (preg_match('#^private://news/([a-f0-9]{32}\.(?:jpg|png|webp))$#', $imagePath, $matches) === 1) {
+            $filesToRemove[] = [
+                'path' => $imagePath,
+                'file' => dirname(__DIR__, 3) . '/storage/e2e/media/news/' . $matches[1],
+            ];
         }
     }
     $pdo->commit();
+
+    foreach ($filesToRemove as $candidate) {
+        $references->execute(['image_path' => $candidate['path']]);
+        if ((int) $references->fetchColumn() > 0) {
+            continue;
+        }
+        $root = realpath(dirname(__DIR__, 3) . '/storage/e2e/media/news');
+        $file = realpath($candidate['file']);
+        if ($root === false || $file === false || !str_starts_with($file, $root . DIRECTORY_SEPARATOR)) {
+            throw new RuntimeException('La imagen del fixture E2E está fuera del almacenamiento permitido.');
+        }
+        if (is_file($file) && !unlink($file)) {
+            throw new RuntimeException('No se pudo limpiar la imagen del fixture E2E.');
+        }
+    }
 } catch (Throwable) {
     if (isset($pdo) && $pdo->inTransaction()) {
         $pdo->rollBack();

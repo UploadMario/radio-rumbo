@@ -21,6 +21,7 @@ final class NewsValidator
         $summary = trim((string) ($input['summary'] ?? ''));
         $body = trim((string) ($input['body'] ?? ''));
         $category = trim((string) ($input['category'] ?? ''));
+        $imageAlt = trim((string) ($input['image_alt'] ?? ''));
         $status = (string) ($input['status'] ?? self::STATUS_DRAFT);
 
         if ($title === '') {
@@ -43,6 +44,10 @@ final class NewsValidator
             $errors['category'] = 'La categoría es obligatoria.';
         } elseif (mb_strlen($category) > 80) {
             $errors['category'] = 'La categoría no debe superar 80 caracteres.';
+        }
+
+        if (mb_strlen($imageAlt) > 180) {
+            $errors['image_alt'] = 'El texto alternativo no debe superar 180 caracteres.';
         }
 
         if (!in_array($status, [self::STATUS_DRAFT, self::STATUS_PUBLISHED, self::STATUS_ARCHIVED], true)) {

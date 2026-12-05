@@ -89,6 +89,10 @@ final class EnvironmentHelper
     {
         self::assertMediaArea($area);
 
+        if ($area === 'news') {
+            return self::storagePath('media/news');
+        }
+
         $relative = self::isE2e() ? '/uploads/e2e/' : '/uploads/';
 
         return dirname(__DIR__, 2) . '/public' . $relative . $area;
@@ -98,7 +102,24 @@ final class EnvironmentHelper
     {
         self::assertMediaArea($area);
 
+        if ($area === 'news') {
+            throw new \InvalidArgumentException('Las imágenes editoriales no tienen URL pública.');
+        }
+
         return self::isE2e() ? '/uploads/e2e/' . $area . '/' : '/uploads/' . $area . '/';
+    }
+
+    public static function mediaReference(string $area, string $name): string
+    {
+        self::assertMediaArea($area);
+        if (!preg_match('/^[a-f0-9]{32}\.(?:jpg|png|webp)$/', $name)) {
+            throw new \InvalidArgumentException('Nombre de archivo multimedia no válido.');
+        }
+        if ($area === 'news') {
+            return 'private://' . $area . '/' . $name;
+        }
+
+        return self::mediaUploadUrl($area) . $name;
     }
 
     private static function assertMediaArea(string $area): void

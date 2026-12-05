@@ -8,6 +8,7 @@ $errors = is_array($errors ?? null) ? $errors : [];
 $old = is_array($old ?? null) ? $old : [];
 $action = is_string($action ?? null) ? $action : '/admin/news/create/';
 $heading = is_string($heading ?? null) ? $heading : 'Noticia';
+$imagePreviewUrl = is_string($imagePreviewUrl ?? null) ? $imagePreviewUrl : '';
 ?>
 <header class="admin-topbar">
     <div>
@@ -51,11 +52,12 @@ $heading = is_string($heading ?? null) ? $heading : 'Noticia';
 
         <label>Texto alternativo de la imagen
             <input type="text" name="image_alt" maxlength="180" value="<?= $e((string) ($old['image_alt'] ?? '')) ?>">
+            <?php if (isset($errors['image_alt'])): ?><small><?= $e((string) $errors['image_alt']) ?></small><?php endif; ?>
         </label>
-        <?php if ((string) ($old['image_path'] ?? '') !== ''): ?>
+        <?php if ((string) ($old['image_path'] ?? '') !== '' && $imagePreviewUrl !== ''): ?>
             <div class="admin-media-current">
                 <span>Imagen actual</span>
-                <img src="<?= $e((string) $old['image_path']) ?>" alt="<?= $e((string) ($old['image_alt'] ?? 'Imagen de portada')) ?>" loading="lazy">
+                <img src="<?= $e($imagePreviewUrl) ?>" alt="<?= $e((string) ($old['image_alt'] ?? 'Imagen de portada')) ?>" loading="lazy">
                 <label><input type="checkbox" name="remove_image" value="1"> Retirar imagen al guardar</label>
             </div>
         <?php endif; ?>

@@ -130,7 +130,7 @@ test.describe('ciclo editorial E2E', () => {
     }
   });
 
-  test('crea una noticia con portada y verifica su referencia servible', async ({ page }) => {
+  test('crea una noticia con portada y verifica su referencia privada y autorizada', async ({ page, browser }) => {
     const title = `E2E Media News ${Date.now()}`;
     fixtures.push({ id: 0, titles: [title] });
     await login(page);
@@ -149,9 +149,33 @@ test.describe('ciclo editorial E2E', () => {
     expect(editUrl).toBeTruthy();
     await page.goto(editUrl);
     const imageUrl = await page.locator('.admin-media-current img').getAttribute('src');
-    expect(imageUrl).toMatch(/^\/uploads\/e2e\/news\//);
-    expect((await page.request.get(imageUrl)).headers()['content-type']).toMatch(/^image\//);
+    expect(imageUrl).toMatch(/^\/admin\/news\/media\/\?id=\d+$/);
+    const authorizedImage = await page.request.get(imageUrl);
+    expect(authorizedImage.status()).toBe(200);
+    expect(authorizedImage.headers()['content-type']).toMatch(/^image\//);
+    expect(authorizedImage.headers()['cache-control']).toContain('private');
     await expect(page.locator('input[name="image_alt"]')).toHaveValue('Imagen de prueba editorial');
+
+    const guestContext = await browser.newContext();
+    try {
+      const guestImage = await guestContext.request.get(imageUrl, { maxRedirects: 0 });
+      expect(guestImage.status()).toBe(302);
+      expect(guestImage.headers().location).toContain('/admin/login/');
+    } finally {
+      await guestContext.close();
+    }
+
+    if (adminConfigured) {
+      const adminContext = await browser.newContext();
+      try {
+        const adminPage = await adminContext.newPage();
+        await loginAs(adminPage, adminCredentials);
+        const adminImage = await adminPage.request.get(imageUrl);
+        expect(adminImage.status()).toBe(403);
+      } finally {
+        await adminContext.close();
+      }
+    }
   });
 });
 
