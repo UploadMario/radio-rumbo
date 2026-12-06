@@ -56,7 +56,8 @@ final class News
              FROM news
              WHERE status = :status
                AND slug LIKE :slug
-               AND (published_at IS NULL OR published_at <= CURRENT_TIMESTAMP)
+               AND published_at IS NOT NULL
+               AND published_at <= CURRENT_TIMESTAMP
              ORDER BY COALESCE(published_at, created_at) DESC, id DESC'
         );
         $statement->execute(['status' => 'published', 'slug' => 'demo-%']);
