@@ -43,6 +43,22 @@ final class ProgramScheduleServiceTest extends TestCase
         self::assertNull($context['next_program']);
     }
 
+    public function testTreats235959AsTheEndOfTheDay(): void
+    {
+        $context = $this->service()->context([
+            [
+                'name' => 'Cierre de semana',
+                'host_name' => 'Cabina Radio Rumbo',
+                'day_of_week' => 'monday',
+                'start_time' => '22:00:00',
+                'end_time' => '23:59:59',
+            ],
+        ], 'America/Lima', $this->time('2026-08-17 23:59'));
+
+        self::assertSame('Cierre de semana', $context['current_program']['name']);
+        self::assertTrue($context['current_program']['live']);
+    }
+
     public function testDetectsOvernightProgramBeforeMidnight(): void
     {
         $context = $this->service()->context(

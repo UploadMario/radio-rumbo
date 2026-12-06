@@ -221,3 +221,12 @@ Se registrarán aquí únicamente ejecuciones realizadas durante esta fase. La r
 - Se añadieron pruebas unitarias de la condición fail-closed de la vista previa. Validación actual: PHPUnit **96 pruebas / 185 aserciones**, PHPStan nivel 6 sin errores, PHPCS aprobado, Composer validate, Vite, sintaxis PHP y `git diff --check` aprobados.
 - La aceptación funcional completa con MariaDB temporal no pudo cerrarse en este contexto: el lanzador de la instancia efímera queda retenido durante el arranque de `mysql_install_db.exe`/PowerShell y requiere ejecución desde el PowerShell local del propietario. No se accedió a `radio_rumbo`, no se escribieron credenciales y los directorios temporales fueron eliminados.
 - `package.json` y `package-lock.json` presentan una modificación externa no relacionada (`gsap`) detectada después de la compilación; se conservan pendientes y no se mezclan con este lote.
+
+### 04E.4 — aceptación aislada desbloqueada (2026-12-06)
+
+- El bloqueo de MariaDB no era de permisos ni del motor: el cliente de XAMPP interpretaba `-h127.0.0.1` como host `127`. El procedimiento temporal ahora usa `--host=127.0.0.1 --port=<puerto> --user=root` y `--connect-timeout=1` para evitar esperas indefinidas.
+- En una instancia MariaDB 10.4.32 descartable se cargaron `schema.sql` y `seed.sql`, se ejecutó el seeder dos veces y se verificó `SELECT DATABASE() = radio_rumbo_e2e`.
+- Resultado de cuentas: **5 usuarios**, `Super Admin=1`, `Admin=2`, `Editorial=2`, todos activos y **5/5 `password_verify()` coincidentes**. No se imprimieron contraseñas ni hashes.
+- Resultado de contenido: **12 noticias, 8 integrantes, 8 banners, 3 avisos y 0 mensajes**. Primera ejecución: **93 insertados**; segunda ejecución: **0 insertados / 93 omitidos**.
+- La validación sobre registros persistidos encontró **56 programas activos**, **10080 minutos**, **0 huecos** y **0 solapamientos**, con sábado y domingo presentes. Se corrigió además el límite `23:59:59` para que el último bloque sea actual a las 23:59.
+- PHPUnit actual: **97 pruebas / 187 aserciones**, PHPStan 0 y PHPCS aprobado. La regresión Playwright autenticada y las capturas no se ejecutaron en este contexto; requieren el lanzador E2E con servidor PHP y credenciales aisladas.

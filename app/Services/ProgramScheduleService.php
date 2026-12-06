@@ -296,18 +296,20 @@ final class ProgramScheduleService
     public function programViewData(array $program, bool $live): array
     {
         $start = substr((string) ($program['start_time'] ?? $program['time'] ?? '00:00'), 0, 5);
-        $end = substr((string) ($program['end_time'] ?? '23:59'), 0, 5);
+        $rawEnd = (string) ($program['end_time'] ?? '23:59');
+        $displayEnd = substr($rawEnd, 0, 5);
+        $logicEnd = $rawEnd === '23:59:59' ? '24:00' : $displayEnd;
 
         return [
             'name' => $this->presentableProgramName((string) ($program['name'] ?? 'Programación en pausa')),
             'host' => (string) ($program['host_name'] ?? $program['host'] ?? 'Cabina Radio Rumbo'),
-            'schedule' => $start . ' - ' . $end,
+            'schedule' => $start . ' - ' . $displayEnd,
             'category' => (string) ($program['category'] ?? 'Radio Rumbo'),
             'status' => $live ? 'EN VIVO' : 'Programado',
             'summary' => $this->publicProgramSummary((string) ($program['description'] ?? $program['summary'] ?? '')),
             'time' => $start,
             'start_time' => $start,
-            'end_time' => $end,
+            'end_time' => $logicEnd,
             'day_of_week' => self::normalizeDay((string) ($program['day_of_week'] ?? '')) ?? '',
             'live' => $live,
         ];
