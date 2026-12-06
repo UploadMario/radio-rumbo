@@ -16,6 +16,21 @@ $facebookUrl = is_string($station['facebook_page_url'] ?? null) ? $station['face
         <div class="container empty-state"><?= $e($message) ?></div>
     <?php endif; ?>
 
+    <?php if (is_array($newsItems ?? null) && $newsItems !== []): ?>
+        <div class="container editorial-news-grid" aria-label="Vista previa editorial local">
+            <?php foreach ($newsItems as $item): ?>
+                <article class="news-card">
+                    <span><?= $e((string) ($item['category'] ?? 'Actualidad')) ?></span>
+                    <h2><?= $e((string) ($item['title'] ?? 'Noticia')) ?></h2>
+                    <p><?= $e((string) ($item['summary'] ?? '')) ?></p>
+                    <?php if ((string) ($item['published_at'] ?? '') !== ''): ?>
+                        <time datetime="<?= $e((string) $item['published_at']) ?>"><?= $e(substr((string) $item['published_at'], 0, 10)) ?></time>
+                    <?php endif; ?>
+                </article>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+
     <div class="container">
         <?php
         $facebookPageUrl = $facebookUrl;

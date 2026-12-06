@@ -46,6 +46,25 @@ final class News
     }
 
     /**
+     * @return list<array<string, mixed>>
+     */
+    public function publishedDemo(): array
+    {
+        $statement = $this->pdo()->prepare(
+            'SELECT id, title, slug, summary, body, category, status, published_at,
+                    image_path, image_alt, created_at, updated_at
+             FROM news
+             WHERE status = :status
+               AND slug LIKE :slug
+               AND (published_at IS NULL OR published_at <= CURRENT_TIMESTAMP)
+             ORDER BY COALESCE(published_at, created_at) DESC, id DESC'
+        );
+        $statement->execute(['status' => 'published', 'slug' => 'demo-%']);
+
+        return $this->rows($statement->fetchAll());
+    }
+
+    /**
      * @return array<string, mixed>|null
      */
     public function find(int $id): ?array
