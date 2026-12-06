@@ -230,3 +230,11 @@ Se registrarán aquí únicamente ejecuciones realizadas durante esta fase. La r
 - Resultado de contenido: **12 noticias, 8 integrantes, 8 banners, 3 avisos y 0 mensajes**. Primera ejecución: **93 insertados**; segunda ejecución: **0 insertados / 93 omitidos**.
 - La validación sobre registros persistidos encontró **56 programas activos**, **10080 minutos**, **0 huecos** y **0 solapamientos**, con sábado y domingo presentes. Se corrigió además el límite `23:59:59` para que el último bloque sea actual a las 23:59.
 - PHPUnit actual: **97 pruebas / 187 aserciones**, PHPStan 0 y PHPCS aprobado. La regresión Playwright autenticada y las capturas no se ejecutaron en este contexto; requieren el lanzador E2E con servidor PHP y credenciales aisladas.
+
+### 04E.4 — regresión integral y revisión de publicación (2026-12-06)
+
+- La regresión pública actual ejecutó **45/45** pruebas aprobadas. La regresión Playwright autenticada completa ejecutó **132/132** pruebas aprobadas en móvil, tablet y escritorio, utilizando exclusivamente la instancia E2E descartable y las cinco cuentas demo verificadas; el primer intento parcial se detuvo por un correo Editorial ficticio incorrecto y no se contabiliza como fallo del producto.
+- Las validaciones PHP posteriores quedaron en **97 pruebas / 187 aserciones**, PHPStan nivel 6 sin errores, PHPCS aprobado, `composer validate --strict`, Vite y `git diff --check` correctos.
+- Los cinco commits de contenido y aceptación están publicados en `review/04e4-contenido` (HEAD `0f47bcd`); `origin/main` continúa deliberadamente en `3e9187147098590ad95319a30f218c5b96edb0e7` hasta la revisión independiente.
+- No se generaron capturas persistentes en este contexto: los intentos terminaron antes de iniciar el navegador porque la instancia MariaDB temporal no quedó escuchando (`ERROR 2002 (HY000): Can't connect to MySQL server on '127.0.0.1' (10061)`). No se conservaron archivos de captura vacíos ni se atribuye esta evidencia a una ejecución visual aprobada.
+- `package.json` y `package-lock.json` conservan sin staging la incorporación externa de `gsap`; no forman parte de los commits de esta fase. No se incluyeron secretos, credenciales, bases, logs, reportes Playwright ni temporales.
