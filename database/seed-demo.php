@@ -93,6 +93,10 @@ $scheduleSlots = [
     ['13:00:00', '16:00:00', 'Rumbo Contigo'], ['16:00:00', '19:00:00', 'Tardes para Recordar'],
     ['19:00:00', '22:00:00', 'Noches de Romance'], ['22:00:00', '23:59:59', 'Melodias de Medianoche'],
 ];
+$weekendSlotNames = [
+    'saturday' => ['Rumbo de madrugada', 'Sábado en familia', 'Clásicos para compartir', 'Selección del corazón', 'Conexión musical', 'Tardes de Huaylarsh', 'Noches de recuerdos', 'Melodías de medianoche'],
+    'sunday' => ['Domingo de madrugada', 'Domingo en Rumbo', 'Música para volver', 'Historias de la radio', 'Rumbo en comunidad', 'Tarde de clásicos', 'Domingo de recuerdos', 'Cierre de semana'],
+];
 $demoReconciliation = [
     'demo-rumbo-mananero' => ['day_of_week' => 'monday', 'start_time' => '04:00:00', 'end_time' => '07:00:00'],
     'demo-tarde-radio' => ['day_of_week' => 'monday', 'start_time' => '16:00:00', 'end_time' => '19:00:00'],
@@ -106,6 +110,7 @@ foreach ($records['programs'] as &$program) {
 unset($program);
 foreach ($scheduleDays as $dayIndex => $day) {
     foreach ($scheduleSlots as $slotIndex => [$start, $end, $name]) {
+        $name = $weekendSlotNames[$day][$slotIndex] ?? $name;
         $alreadyPresent = false;
         foreach ($records['programs'] as $existing) {
             if (($existing['day_of_week'] ?? '') === $day && ($existing['start_time'] ?? '') === $start) {
@@ -138,6 +143,7 @@ foreach ($scheduleDays as $day) {
     }
     usort($intervals, static fn (array $a, array $b): int => $a[0] <=> $b[0] ?: $a[1] <=> $b[1]);
     $covered = 0;
+    $gaps = 0;
     $overlaps = 0;
     $cursor = 0;
     foreach ($intervals as [$start, $end]) {
@@ -146,6 +152,7 @@ foreach ($scheduleDays as $day) {
         }
         if ($start > $cursor) {
             $coverageSafe = false;
+            $gaps += $start - $cursor;
         }
         $covered += max(0, $end - max($start, $cursor));
         $cursor = max($cursor, $end);
@@ -153,19 +160,48 @@ foreach ($scheduleDays as $day) {
     if ($cursor < 1440) {
         $coverageSafe = false;
     }
-    $coverage[$day] = ['hours' => round($covered / 60, 2), 'gaps' => max(0, 1440 - $cursor), 'overlaps' => $overlaps];
+    if ($cursor < 1440) {
+        $gaps += 1440 - $cursor;
+    }
+    $coverage[$day] = ['hours' => round($covered / 60, 2), 'gaps' => $gaps, 'overlaps' => $overlaps];
     if ($overlaps > 0) {
         $coverageSafe = false;
     }
 }
-for ($index = 4; $index <= 12; $index++) {
-    $records['news'][] = ['title' => '[DEMO] Nota editorial ' . $index, 'slug' => 'demo-nota-editorial-' . $index, 'summary' => 'Contenido local para validar listados y reflujo.', 'body' => 'Texto de demostracion para el flujo editorial.', 'category' => 'Demostracion', 'status' => 'published', 'published_at' => '2026-02-' . str_pad((string) $index, 2, '0', STR_PAD_LEFT) . ' 09:00:00', 'image_path' => null, 'image_alt' => null];
+$additionalNews = [
+    ['Cultura que suena: una agenda para descubrir Huancayo', 'cultura-agenda-huancayo', 'Ideas ficticias para explorar la escena cultural local desde la radio.', 'Una selección editorial de demostración reúne lecturas, música y encuentros culturales imaginarios para probar tarjetas con distintos ritmos de lectura.', 'Cultura'],
+    ['Canciones que acompañan las mañanas de Rumbo', 'canciones-mananas-rumbo', 'Una mirada ficticia a los sonidos que despiertan la ciudad.', 'Esta nota de demostración presenta una conversación sobre memoria musical, repertorios populares y la compañía que una emisora ofrece al comenzar el día.', 'Música'],
+    ['Historias de barrio para conversar al aire', 'historias-barrio-aire', 'Relatos locales ficticios para evaluar contenidos comunitarios.', 'El equipo editorial imagina una serie de conversaciones con vecinos y organizaciones para mostrar cómo una radio puede abrir espacios de escucha y participación.', 'Comunidad'],
+    ['Detrás de una canción: producción y memoria radial', 'detras-cancion-memoria-radial', 'Un recorrido ficticio por los oficios que sostienen una transmisión.', 'Desde la selección musical hasta la operación técnica, esta pieza de demostración explica el trabajo cotidiano que convierte una idea en compañía para la audiencia.', 'Radio'],
+    ['Una tarde de clásicos para compartir en familia', 'tarde-clasicos-familia', 'Contenido ficticio para una edición musical de fin de semana.', 'La propuesta reúne canciones conocidas, dedicatorias y pausas breves para evaluar una noticia de extensión media con tono cercano y familiar.', 'Entretenimiento'],
+    ['Voces jóvenes, nuevas preguntas para la ciudad', 'voces-jovenes-ciudad', 'Una conversación ficticia sobre participación y futuro.', 'Esta historia de demostración presenta preguntas de estudiantes y respuestas abiertas para probar cómo conviven un resumen breve y un cuerpo editorial más desarrollado.', 'Comunidad'],
+    ['La cabina también cuenta historias', 'cabina-cuenta-historias', 'Un retrato ficticio de los momentos que no salen al aire.', 'Micrófonos, libretas y decisiones de producción forman parte de una escena imaginaria que ayuda a revisar imágenes opcionales y lectura accesible.', 'Radio'],
+    ['Música popular y recuerdos del Valle del Mantaro', 'musica-recuerdos-valle-mantaro', 'Una nota ficticia sobre memoria, territorio y canciones.', 'El texto propone una conversación respetuosa sobre las melodías que acompañan distintas generaciones, sin presentar hechos ni declaraciones reales.', 'Música'],
+    ['Agenda cultural de demostración para el domingo', 'agenda-cultural-domingo', 'Una guía ficticia para probar fechas y estados editoriales.', 'La edición dominical reúne recomendaciones imaginarias de lectura, música y actividades comunitarias con un formato breve para dispositivos pequeños.', 'Cultura'],
+];
+foreach ($additionalNews as $index => [$title, $slug, $summary, $body, $category]) {
+    $records['news'][] = ['title' => '[DEMO] ' . $title, 'slug' => 'demo-nota-editorial-' . ($index + 4), 'summary' => $summary, 'body' => $body, 'category' => $category, 'status' => 'published', 'published_at' => '2026-02-' . str_pad((string) ($index + 4), 2, '0', STR_PAD_LEFT) . ' 09:00:00', 'image_path' => null, 'image_alt' => null];
 }
-for ($index = 3; $index <= 8; $index++) {
-    $records['team_members'][] = ['name' => '[DEMO] Perfil ' . $index, 'role' => 'Colaborador de demostracion', 'program_name' => '', 'bio' => 'Registro local sin representar personal real.', 'photo_path' => null, 'facebook_url' => null, 'instagram_url' => null, 'is_active' => 1, 'display_order' => 9010 + $index];
+$additionalTeam = [
+    ['Diego Ramírez', 'Locutor', 'Rumbo Mañanero', 'Acompaña el inicio del día con información, música y una conversación cercana.'],
+    ['Valeria Torres', 'Locutora', 'Mañanas con corazón', 'Conduce una franja musical pensada para descubrir historias y dedicatorias.'],
+    ['Andrés Mendoza', 'Conductor', 'Conexión musical', 'Ordena la tarde con entrevistas ficticias, novedades y participación de la audiencia.'],
+    ['Camila Vargas', 'Conductora', 'Rumbo en comunidad', 'Presenta contenidos de servicio y preguntas que invitan a escuchar distintas voces.'],
+    ['Sebastián Rojas', 'Productor', 'Detrás de la señal', 'Coordina guiones, música y tiempos para que cada bloque llegue con claridad.'],
+    ['Lucía Fernández', 'Editora', 'Historias de la radio', 'Cuida el lenguaje y la selección de contenidos para una experiencia comprensible.'],
+];
+foreach ($additionalTeam as $index => [$name, $role, $program, $bio]) {
+    $records['team_members'][] = ['name' => '[DEMO] ' . $name, 'role' => $role, 'program_name' => $program, 'bio' => $bio, 'photo_path' => null, 'facebook_url' => null, 'instagram_url' => null, 'is_active' => 1, 'display_order' => 9013 + $index];
 }
-for ($index = 4; $index <= 8; $index++) {
-    $records['banners'][] = ['title' => '[DEMO] Banner ' . $index, 'subtitle' => 'Pieza local de demostracion.', 'image_path' => null, 'link_url' => '/en-vivo/', 'position' => 'home_middle', 'status' => 'active', 'start_at' => null, 'end_at' => null, 'display_order' => 9010 + $index];
+$additionalBanners = [
+    ['Agenda musical del fin de semana', 'Una selección para acompañar cada momento.', '/en-vivo/', 'home_middle'],
+    ['Historias que nos acercan', 'Contenido local ficticio para la comunidad.', '/noticias/', 'home_middle'],
+    ['La tarde tiene su propia banda sonora', 'Música y compañía en Radio Rumbo.', '/programacion/', 'home_middle'],
+    ['Rumbo en familia', 'Un espacio para compartir canciones y recuerdos.', '/equipo/', 'home_middle'],
+    ['Señal abierta, conversación cercana', 'Descubre la programación de demostración.', '/en-vivo/', 'home_hero'],
+];
+foreach ($additionalBanners as $index => [$title, $subtitle, $link, $position]) {
+    $records['banners'][] = ['title' => '[DEMO] ' . $title, 'subtitle' => $subtitle, 'image_path' => null, 'link_url' => $link, 'position' => $position, 'status' => 'inactive', 'start_at' => null, 'end_at' => null, 'display_order' => 9014 + $index];
 }
 $records['urgent_notices'] = [
     ['title' => '[DEMO] Aviso de prueba', 'message' => 'Aviso local para verificar la barra informativa.', 'type' => 'info', 'status' => 'active', 'start_at' => '2026-01-01 00:00:00', 'end_at' => '2030-01-01 00:00:00', 'display_order' => 9001],
@@ -320,14 +356,15 @@ try {
     $skipped = 0;
     $reconciled = 0;
     if ($seedUsers !== []) {
-        $roles = $pdo->query('SELECT id, name FROM roles')->fetchAll(PDO::FETCH_KEY_PAIR);
+        /** @var array<string, int|string> $roleRows */
+        $roleRows = $pdo->query('SELECT name, id FROM roles')->fetchAll(PDO::FETCH_KEY_PAIR);
         $findUser = $pdo->prepare('SELECT id FROM users WHERE email = :email LIMIT 1');
         $insertUser = $pdo->prepare(
             'INSERT INTO users (role_id, name, email, password_hash, status)
              VALUES (:role_id, :name, :email, :password_hash, :status)'
         );
         foreach ($seedUsers as $user) {
-            $roleId = $roles[$user['role']] ?? null;
+            $roleId = $roleRows[$user['role']] ?? null;
             if ($roleId === null) {
                 throw new RuntimeException('Falta el rol requerido para un usuario demo.');
             }
@@ -350,6 +387,60 @@ try {
     foreach ($demoReconciliation as $slug => $schedule) {
         $reconcile->execute($schedule + ['slug' => $slug, 'demo_name' => '[DEMO]%']);
         $reconciled += $reconcile->rowCount();
+    }
+    $reconcileProgram = $pdo->prepare(
+        'UPDATE programs
+         SET name = :name, description = :description, host_name = :host_name,
+             day_of_week = :day_of_week, start_time = :start_time, end_time = :end_time,
+             category = :category, is_active = :is_active, display_order = :display_order
+         WHERE slug = :slug AND name LIKE :demo_name'
+    );
+    foreach ($records['programs'] as $row) {
+        $reconcileProgram->execute($row + ['demo_name' => '[DEMO]%']);
+        $reconciled += $reconcileProgram->rowCount();
+    }
+    $reconcileNews = $pdo->prepare(
+        'UPDATE news
+         SET title = :title, summary = :summary, body = :body, category = :category,
+             status = :status, published_at = :published_at, image_alt = :image_alt
+         WHERE slug = :slug AND title LIKE :demo_title'
+    );
+    foreach ($records['news'] as $row) {
+        $reconcileNews->execute([
+            'title' => $row['title'], 'summary' => $row['summary'], 'body' => $row['body'],
+            'category' => $row['category'], 'status' => $row['status'],
+            'published_at' => $row['published_at'], 'image_alt' => $row['image_alt'],
+            'slug' => $row['slug'], 'demo_title' => '[DEMO]%'
+        ]);
+        $reconciled += $reconcileNews->rowCount();
+    }
+    $reconcileTeam = $pdo->prepare(
+        'UPDATE team_members
+         SET name = :name, role = :role, program_name = :program_name, bio = :bio,
+             is_active = :is_active
+         WHERE display_order = :display_order AND name LIKE :demo_name'
+    );
+    foreach ($records['team_members'] as $row) {
+        $reconcileTeam->execute([
+            'name' => $row['name'], 'role' => $row['role'], 'program_name' => $row['program_name'],
+            'bio' => $row['bio'], 'is_active' => $row['is_active'],
+            'display_order' => $row['display_order'], 'demo_name' => '[DEMO]%'
+        ]);
+        $reconciled += $reconcileTeam->rowCount();
+    }
+    $reconcileBanner = $pdo->prepare(
+        'UPDATE banners
+         SET title = :title, subtitle = :subtitle, link_url = :link_url, position = :position,
+             status = :status, start_at = :start_at, end_at = :end_at
+         WHERE display_order = :display_order AND title LIKE :demo_title'
+    );
+    foreach ($records['banners'] as $row) {
+        $reconcileBanner->execute([
+            'title' => $row['title'], 'subtitle' => $row['subtitle'], 'link_url' => $row['link_url'],
+            'position' => $row['position'], 'status' => $row['status'], 'start_at' => $row['start_at'],
+            'end_at' => $row['end_at'], 'display_order' => $row['display_order'], 'demo_title' => '[DEMO]%'
+        ]);
+        $reconciled += $reconcileBanner->rowCount();
     }
     $program = $pdo->prepare('INSERT INTO programs (name, slug, description, host_name, day_of_week, start_time, end_time, category, is_active, display_order) SELECT :name, :slug, :description, :host_name, :day_of_week, :start_time, :end_time, :category, :is_active, :display_order FROM DUAL WHERE NOT EXISTS (SELECT 1 FROM programs WHERE slug = :slug_check)');
     foreach ($records['programs'] as $row) {
