@@ -52,7 +52,7 @@ final class SettingServiceTest extends TestCase
     {
         $previous = $_ENV['LIVE_VIDEO_WIDGET_URL'] ?? null;
         try {
-            $_ENV['LIVE_VIDEO_WIDGET_URL'] = 'https://servilive.com/live-stream-video-widget/tvrumbo';
+            $_ENV['LIVE_VIDEO_WIDGET_URL'] = 'https://live.teve.pro/player/?c=rumbotv&embed=1';
 
             $this->pdo->exec(
                 "INSERT INTO settings (setting_key, setting_value)
@@ -62,7 +62,7 @@ final class SettingServiceTest extends TestCase
             $station = (new SettingService(new Setting($this->pdo)))->station(['station' => []]);
 
             self::assertSame(
-                'https://servilive.com/live-stream-video-widget/tvrumbo',
+                'https://live.teve.pro/player/?c=rumbotv&embed=1',
                 $station['live_video_widget_url']
             );
         } finally {

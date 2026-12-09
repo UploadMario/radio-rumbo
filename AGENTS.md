@@ -23,6 +23,8 @@ Mantén Radio Rumbo como un monolito PHP MVC server-rendered, seguro, mantenible
 
 - Conserva la identidad visual, el reproductor global y la compatibilidad desktop/tablet/móvil.
 - Usa HTML semántico, foco visible, contraste, etiquetas accesibles y `prefers-reduced-motion`.
+- Organiza cada vista por secciones semánticas y conserva nombres de clases/componentes predecibles; extrae estilos compartidos solo cuando exista reutilización real.
+- Comprueba visualmente alineación, jerarquía, estados interactivos y proporciones en móvil, tablet y escritorio; no uses Playwright como sustituto de la revisión visual.
 - Mantén `public/` como raíz de despliegue y no expongas código interno, SQL, pruebas, logs o secretos.
 
 ## Calidad y ejecución

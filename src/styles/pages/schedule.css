@@ -58,6 +58,13 @@
   box-shadow: var(--shadow-sm);
 }
 
+.schedule-context {
+  margin: calc(var(--space-2) * -1) 0 var(--space-4);
+  color: var(--color-text-muted);
+  font-size: 0.95rem;
+  text-wrap: pretty;
+}
+
 .schedule-day-filter small {
   color: inherit;
   font-size: 0.68rem;

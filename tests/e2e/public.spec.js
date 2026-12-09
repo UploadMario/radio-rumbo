@@ -57,6 +57,46 @@ test('login administrativo carga sin exponer autenticación', async ({ page }, t
   await page.screenshot({ path: testInfo.outputPath('admin-login.png'), fullPage: true });
 });
 
+test('publicidad mantiene contraste en acciones secundarias', async ({ page }) => {
+  await page.goto('/publicidad-contacto/', { waitUntil: 'domcontentloaded' });
+  const secondaryButtons = page.locator('.service-card .btn-soft');
+  await expect(secondaryButtons.first()).toBeVisible();
+
+  const styles = await secondaryButtons.first().evaluate((element) => {
+    const computed = getComputedStyle(element);
+    return { color: computed.color, background: computed.backgroundColor };
+  });
+
+  const parseRgb = (value) => value.match(/[\d.]+/g).slice(0, 3).map(Number).map((channel) => {
+    const normalized = channel / 255;
+    return normalized <= 0.03928 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+  });
+  const [red, green, blue] = parseRgb(styles.color);
+  const [backgroundRed, backgroundGreen, backgroundBlue] = parseRgb(styles.background);
+  const textLuminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  const backgroundLuminance = 0.2126 * backgroundRed + 0.7152 * backgroundGreen + 0.0722 * backgroundBlue;
+  const contrast = (Math.max(textLuminance, backgroundLuminance) + 0.05)
+    / (Math.min(textLuminance, backgroundLuminance) + 0.05);
+
+  expect(contrast).toBeGreaterThanOrEqual(4.5);
+});
+
+test('los embeds externos describen su contenido con referencias válidas', async ({ page }) => {
+  for (const route of ['/noticias/', '/en-vivo/']) {
+    await page.goto(route, { waitUntil: 'domcontentloaded' });
+    const descriptions = await page.locator('iframe[aria-describedby]').evaluateAll((frames) => frames.map((frame) => {
+      const ids = (frame.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+      return ids.map((id) => document.getElementById(id)?.textContent?.trim() || '');
+    }));
+    expect(descriptions.flat(), `Descripciones inválidas en ${route}`).not.toContain('');
+  }
+});
+
+test('la navegación nombra claramente publicidad y contacto', async ({ page }) => {
+  await page.goto('/publicidad-contacto/', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('#main-nav a[href="/publicidad-contacto/"]')).toHaveText('Publicidad y contacto');
+});
+
 test('navegación pública mantiene estados accesibles en móvil y escritorio', async ({ page }) => {
   const errors = [];
   page.on('pageerror', (error) => errors.push(error.message));

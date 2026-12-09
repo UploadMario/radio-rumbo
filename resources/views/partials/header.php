@@ -8,7 +8,7 @@ $navItems = [
     'programacion' => ['label' => 'Programación', 'href' => '/programacion/'],
     'noticias' => ['label' => 'Noticias', 'href' => '/noticias/'],
     'equipo' => ['label' => 'Equipo', 'href' => '/equipo/'],
-    'publicidad-contacto' => ['label' => 'Publicidad', 'href' => '/publicidad-contacto/'],
+    'publicidad-contacto' => ['label' => 'Publicidad y contacto', 'href' => '/publicidad-contacto/'],
 ];
 ?>
 <header class="site-header">

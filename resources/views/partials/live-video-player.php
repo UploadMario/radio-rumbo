@@ -17,7 +17,7 @@ $videoCardClass = is_string($videoCardClass ?? null) ? $videoCardClass : '';
         <span class="live-status-badge"><span aria-hidden="true">●</span> EN VIVO</span>
         <div>
             <h2><?= $e($videoTitle) ?></h2>
-            <p><?= $e($videoDescription) ?></p>
+            <p id="live-video-description"><?= $e($videoDescription) ?></p>
         </div>
     </div>
 
@@ -26,6 +26,7 @@ $videoCardClass = is_string($videoCardClass ?? null) ? $videoCardClass : '';
             <iframe
                 class="live-video-frame"
                 data-external-embed
+                aria-describedby="live-video-description"
                 src="<?= $e($videoUrl) ?>"
                 title="Transmisión de video en vivo de Radio Rumbo"
                 loading="<?= $e($videoLoading) ?>"

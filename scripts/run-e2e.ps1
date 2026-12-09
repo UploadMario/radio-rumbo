@@ -7,6 +7,25 @@ param(
 $ErrorActionPreference = 'Stop'
 $root = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $playwright = Join-Path $root 'node_modules\.bin\playwright.cmd'
+$credentialPath = Join-Path $env:LOCALAPPDATA 'RadioRumbo\e2e-credentials.clixml'
+$sensitiveEnvironmentNames = @(
+    'E2E_SUPERADMIN_EMAIL', 'E2E_SUPERADMIN_PASSWORD',
+    'E2E_ADMIN_EMAIL', 'E2E_ADMIN_PASSWORD',
+    'DB_USERNAME', 'DB_PASSWORD'
+)
+
+if (Test-Path -LiteralPath $credentialPath -PathType Leaf) {
+    $stored = Import-Clixml -LiteralPath $credentialPath
+    foreach ($name in $sensitiveEnvironmentNames) {
+        $value = $stored.$name
+        if ($value -is [System.Security.SecureString]) {
+            $value = [System.Net.NetworkCredential]::new('', $value).Password
+        }
+        if (-not [string]::IsNullOrWhiteSpace([string]$value)) {
+            Set-Item -Path "Env:$name" -Value ([string]$value)
+        }
+    }
+}
 
 if (-not (Test-Path -LiteralPath $Php -PathType Leaf)) {
     throw "No se encontró PHP 8.4 en $Php."
@@ -29,6 +48,7 @@ $env:DB_HOST = if ([string]::IsNullOrWhiteSpace($env:DB_HOST)) { '127.0.0.1' } e
 $env:DB_PORT = if ([string]::IsNullOrWhiteSpace($env:DB_PORT)) { '3306' } else { $env:DB_PORT }
 $env:E2E_PORT = [string]$Port
 $env:E2E_BASE_URL = "http://127.0.0.1:$Port"
+$env:E2E_AUTH_REQUIRED = '1'
 
 $occupied = @(Get-NetTCPConnection -LocalAddress 127.0.0.1 -LocalPort $Port -State Listen -ErrorAction SilentlyContinue)
 if ($occupied.Count -gt 0) {
@@ -77,5 +97,8 @@ try {
     }
     if (Test-Path -LiteralPath $temporaryCheck -PathType Leaf) {
         Remove-Item -LiteralPath $temporaryCheck -Force -ErrorAction SilentlyContinue
+    }
+    foreach ($name in $sensitiveEnvironmentNames) {
+        Remove-Item -Path "Env:$name" -ErrorAction SilentlyContinue
     }
 }
