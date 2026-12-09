@@ -11,6 +11,23 @@
 - Preparar acceso administrativo seguro.
 - Registrar auditoria de acciones administrativas futuras.
 
+## Alcance Fase 1
+
+- Crear GUI publica moderna para `/`, `/en-vivo/`, `/programacion/`, `/noticias/`, `/podcasts/`, `/equipo/` y `/publicidad-contacto/`.
+- Crear reproductor inferior flotante visual.
+- Crear dashboard administrativo visual en `/admin/`.
+- Crear login administrativo visual en `/admin/?view=login`.
+- Usar datos mock centralizados en `config/mock-data.php`.
+- Mantener formularios, botones y estados como preparacion visual, sin comportamiento real.
+
+## Alcance Fase 1.1
+
+- Integrar el logo real de Radio Rumbo en header, hero, footer, reproductor y vistas administrativas.
+- Usar como contenido base confirmado: `Radio Rumbo`, `La radio que se ve` y `Huancayo, Perú`.
+- Corregir textos visibles en español y mantener placeholders claros para datos no confirmados.
+- Refinar el reproductor flotante como componente visual principal, sin conectarlo a stream real.
+- Reforzar módulos planificados con etiquetas profesionales.
+
 ## Requisitos no funcionales
 
 - Compatible con PHP 8.1+ y MySQL.
@@ -27,6 +44,8 @@
 - No asumir procesos permanentes.
 - No crear roles adicionales.
 - No usar datos reales inventados.
+- No conectar contenido visual de Fase 1 a MySQL todavia.
+- No implementar autenticacion ni CRUDs reales todavia.
 
 ## Modulos fase 1
 
@@ -38,6 +57,14 @@
 - Equipo
 - Login administrativo
 - Dashboard administrativo basico
+
+## Modulos visuales Fase 1 en preparacion
+
+- Podcasts
+- Login administrativo visual
+- Dashboard administrativo visual
+- Publicidad y banners visuales
+- Mensajes recientes mock
 
 ## Modulos futuros
 
