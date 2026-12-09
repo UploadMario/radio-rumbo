@@ -1,6 +1,7 @@
 INSERT INTO roles (name) VALUES
 ('Super Admin'),
-('Admin');
+('Admin'),
+('Editorial');
 
 INSERT INTO settings (setting_key, setting_value, description) VALUES
 ('STREAM_URL', 'https://example.com/stream', 'URL placeholder del stream. Reemplazar durante instalacion.'),

@@ -147,7 +147,7 @@ img {
 .banner-placeholder {
     width: 160px;
     height: 110px;
-    object-fit: cover;
+    object-fit: contain;
     object-position: center;
     border-radius: var(--radius);
     background: var(--color-bg-dark);
@@ -1567,6 +1567,7 @@ body.is-paused .audio-waves span {
     display: grid;
     grid-template-columns: 1fr 1fr;
     gap: var(--space-4);
+    align-items: start;
     padding: var(--space-6) 0 0;
 }
 

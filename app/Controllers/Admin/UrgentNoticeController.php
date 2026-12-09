@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Controllers\Admin;
 
+use App\Middleware\RoleMiddleware;
+use App\Models\Role;
 use App\Core\View;
 use App\Helpers\SecurityHelper;
 use App\Services\AuditLogService;
@@ -238,6 +240,11 @@ final class UrgentNoticeController
         $user = $this->sessions()->user();
         if ($user === null) {
             $this->redirect('/admin/login/');
+        }
+
+        if (!RoleMiddleware::can($user['role'], Role::PERMISSION_NOTICES)) {
+            http_response_code(403);
+            exit;
         }
 
         return $user;

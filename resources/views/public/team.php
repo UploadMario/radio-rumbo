@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 $teamMembers = is_array($teamMembers ?? null) ? $teamMembers : [];
 $initial = static function (string $name): string {
-    if (function_exists('mb_substr')) {
-        return mb_strtoupper(mb_substr($name, 0, 1, 'UTF-8'), 'UTF-8');
+    $displayName = trim((string) preg_replace('/^\s*\[DEMO\]\s*/i', '', $name));
+    if ($displayName === '') {
+        $displayName = $name;
     }
 
-    return strtoupper(substr($name, 0, 1));
+    if (function_exists('mb_substr')) {
+        return mb_strtoupper(mb_substr($displayName, 0, 1, 'UTF-8'), 'UTF-8');
+    }
+
+    return strtoupper(substr($displayName, 0, 1));
 };
 $publicBio = static function (string $bio): string {
     $bio = str_ireplace('placeholder', 'de Radio Rumbo', $bio);

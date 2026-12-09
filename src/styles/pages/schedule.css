@@ -23,6 +23,17 @@
   margin-top: var(--space-4);
 }
 
+.schedule-global-actions .schedule-live-link {
+  color: var(--color-text);
+  background: var(--color-surface-soft);
+  border-color: rgba(9, 17, 12, 0.18);
+}
+
+.schedule-global-actions .schedule-live-link:hover {
+  background: #e7efdf;
+  border-color: rgba(114, 162, 35, 0.5);
+}
+
 .schedule-page {
   padding-bottom: var(--space-7);
 }
@@ -50,6 +61,16 @@
   text-decoration: none;
   border-radius: var(--radius-pill);
   transition: background var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.schedule-day-filter a:hover {
+  color: var(--color-bg);
+  background: rgba(145, 200, 45, 0.18);
+}
+
+.schedule-day-filter a:focus-visible {
+  outline: none;
+  box-shadow: var(--focus-ring);
 }
 
 .schedule-day-filter a.is-active {

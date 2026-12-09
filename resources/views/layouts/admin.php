@@ -10,8 +10,6 @@ $allowedViews = [
     'banners/form',
     'banners/index',
     'login',
-    'messages/index',
-    'messages/view',
     'news-form',
     'news-index',
     'programs/form',

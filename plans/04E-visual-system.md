@@ -1,0 +1,121 @@
+# Radio Rumbo — Fase 04E: sistema visual
+
+## Alcance
+
+Refinar de forma incremental la experiencia pública en móvil, tablet y escritorio, conservando PHP MVC, Vite, la identidad verde, el reproductor de audio, TEVE y las protecciones existentes. Esta fase no modifica bases, credenciales, `.env` ni proveedores.
+
+## Hitos
+
+| Hito | Alcance | Estado |
+| --- | --- | --- |
+| 01 | Componentes compartidos: navegación, botones, tarjetas, tipografía y responsive | En curso |
+| 02 | Home y En Vivo: composición, multimedia y estados | Pendiente |
+| 03 | Noticias y Programación: lectura, filtros y estados | Pendiente |
+| 04 | Equipo y Publicidad/Contacto: consistencia y conversión | Pendiente |
+| 05 | QA visual y accesibilidad WCAG 2.2 AA | Pendiente |
+
+## Decisiones
+
+- Mantener el MVC server-rendered, CSS propio y componentes existentes; no añadir frameworks.
+- Aplicar Design Taste, Modern Web Guidance y Web Design Guidelines solo donde exista evidencia de mejora.
+- Priorizar estados perceptibles de teclado y puntero, contraste, foco visible, reducción de movimiento y composición estable.
+- Revisar capturas completas antes/después en los tres viewports; Playwright complementa, no sustituye, la inspección visual.
+- No crear commits durante esta fase sin autorización específica.
+
+## Progreso
+
+### Hito 01 — primera intervención
+
+- Se consolidaron estados compartidos de botones: foco visible con el anillo institucional, activación táctil/teclado y estados deshabilitados sin sombra ni desplazamiento.
+- Se añadió `:focus-within` a tarjetas reutilizadas para que el foco de enlaces y controles no desaparezca dentro de la superficie.
+- Se respetó `prefers-reduced-motion` para estas transiciones.
+- Se añadió una regresión Playwright que verifica por viewport el foco visible y el estado deshabilitado calculado de los controles compartidos.
+- Vite regeneró `public/assets/dist/assets/main.css` desde la fuente.
+- Capturas posteriores de Home revisadas en: `%TEMP%/radio-rumbo-04e-home-mobile-after.png`, `%TEMP%/radio-rumbo-04e-home-tablet-after.png` y `%TEMP%/radio-rumbo-04e-home-desktop-after.png`. La composición mantiene jerarquía, CTA y reproductor sin overflow; el foco no altera el layout.
+- Validación de esta sesión: Playwright público 39/39 (móvil, tablet y escritorio), PHPUnit 82/138, PHPStan nivel 6 sin errores, PHPCS aprobado, Vite correcto y `git diff --check` aprobado.
+- La consulta CLI de Modern Web Guidance no pudo ejecutarse por `EPERM` en la caché global de npm; se aplicaron sus instrucciones locales ya cargadas. La regresión administrativa sigue sin ejecución desde Codex por el contexto DPAPI; el antecedente 81/81 pertenece al propietario.
+- Pendiente: revisar la composición completa de todas las páginas y continuar con Home/En Vivo.
+
+### Hitos 02–03 — multimedia y lectura pública
+
+- Noticias: el iframe responsive ahora usa una altura acotada (`clamp` y 460px en móvil), evitando reservar un bloque desproporcionado cuando el proveedor externo no responde; en escritorio conserva una superficie amplia.
+- Se revisaron capturas comparables de Noticias antes (`radio-rumbo-noticias-375x812.png`, `...768x1024.png`, `...1366x900.png`) y después (`%TEMP%/radio-rumbo-04e-noticias-mobile-after.png`, `...tablet-after.png`, `...desktop-after.png`). El contenido externo puede variar, pero la composición local permanece estable y el fallback sigue accesible.
+- Publicidad: se corrigió el CTA visible `Ver más`, sin alterar URLs ni datos.
+- Programación: los filtros de día incorporan realce hover y anillo de foco coherente con el sistema compartido.
+- La regresión Playwright de estos cambios alcanzó 42/42 en los tres viewports; PHPUnit 82/138, PHPStan nivel 6 sin errores, PHPCS, Vite y `git diff --check` continúan aprobados.
+- Persisten como siguientes revisiones visuales: composición completa de Home/En Vivo, tarjetas de Equipo y Publicidad/Contacto en desktop, y QA final WCAG. No se modificaron proveedores, reproductor, bases ni credenciales.
+
+### Hitos 02–04 — composición responsive transversal
+
+- Verificación puntual: la altura responsive de Facebook no recorta la superficie funcional; el iframe conserva el contenido cargado y el enlace externo permanece visible. `Ver más` de banners conserva el destino externo real y nombre accesible.
+- Publicidad/Home: las tarjetas publicitarias pasan a una composición vertical en móvil, con imagen a ancho completo y proporción 16:9; escritorio y tablet mantienen la composición horizontal existente.
+- Evidencia nueva: `%TEMP%/radio-rumbo-04e-publicidad-mobile-after.png`, `...tablet-after.png` y `...desktop-after.png`; la tarjeta de contacto mantiene jerarquía, CTA y reproductor sin overflow.
+- Regresión pública posterior a estos cambios: 42/42 Playwright aprobadas en móvil, tablet y escritorio; Vite y `git diff --check` aprobados.
+- Equipo y En Vivo fueron inspeccionados mediante capturas previas: la composición es estable, el reproductor y TEVE se conservan, y los perfiles demo siguen siendo datos administrados explícitamente marcados. Requieren revisión humana de contenido, no una modificación visual artificial.
+
+### QA transversal final — estado de esta sesión
+
+- Home: sin overflow a 320px; jerarquía, CTA, navegación y reproductor conservados.
+- En Vivo: sin overflow; TEVE/audio y fallback siguen presentes, sin cambios de proveedor.
+- Noticias: iframe responsive verificado sin recorte funcional; fallback y descripción accesible conservados.
+- Programación: filtros con foco visible y reflow correcto a 320px.
+- Equipo: tarjetas y pie revisados; la densidad de perfiles `[DEMO]` corresponde a datos administrados y no se oculta desde la vista.
+- Publicidad/Contacto: botones secundarios mantienen contraste; se corrigió el recorte de banners panorámicos cambiando `object-fit: cover` a `contain`, preservando información comercial. La tarjeta se apila en móvil.
+- QA automatizado: reflow a 320px y contraste de controles calculado en las seis rutas; 45/45 Playwright aprobadas en los tres viewports, incluyendo los casos nuevos de QA.
+- Validaciones técnicas: PHPUnit 82/138, PHPStan nivel 6 sin errores, PHPCS, Vite y `git diff --check` aprobados.
+- Pendiente de aprobación humana: evaluación estética final de composición, contenido administrado y comportamiento de proveedores externos (Facebook/TEVE). Esta evidencia no constituye certificación WCAG completa.
+
+### Paquete de revisión visual humana
+
+Se generaron 18 capturas completas actuales, sin modificar el diseño, en la carpeta persistente fuera del repositorio:
+
+`C:\Users\doger\.codex\visualizations\2026\11\07\01a1b70b-d252-7443-adfd-053affab3705\radio-rumbo-04e-review\`
+
+Nombres: `{home,en-vivo,noticias,programacion,equipo,publicidad-contacto}-{mobile,tablet,desktop}.png`.
+
+La comparación navegable está en `index.html` dentro de la misma carpeta y agrupa cada página por viewport para revisar alineación, jerarquía, contraste, proporciones, espacios y convivencia con el reproductor flotante. La carpeta no pertenece al control de versiones.
+
+04E queda pendiente de aprobación visual humana; no se considera aprobada estéticamente por la regresión automatizada.
+
+### Correcciones derivadas de revisión humana
+
+- Programación: el enlace `Ver cabina` heredaba el tratamiento claro de `btn-soft` sobre una superficie clara y parecía un rectángulo vacío. Se añadió un tratamiento contextual oscuro/verde (`schedule-live-link`) sin eliminar la acción.
+- Equipo: la inicial de nombres `[DEMO]` se calculaba desde el primer carácter del prefijo. Ahora se normaliza solo para el avatar (`V`, `P`, etc.), conservando intacto el nombre `[DEMO]` visible.
+- Home/En Vivo: Home no pasaba `$videoUrl` al parcial compartido y mostraba fallback aunque la configuración TEVE estuviera disponible. Se alineó la entrada de Home con En Vivo; no se cambió la URL ni el proveedor.
+- En Vivo: `live-media-grid` estiraba la tarjeta de audio a la altura del panel Facebook. `align-items: start` elimina el espacio vacío sin alterar reproducción ni contenido.
+- Evidencia posterior: `...\radio-rumbo-04e-review\after-human-fixes\` contiene 12 capturas actuales de Home, En Vivo, Programación y Equipo en los tres viewports. La captura de En Vivo escritorio confirma la proporción equilibrada; Programación móvil muestra ambos CTA legibles; Equipo móvil muestra iniciales normalizadas.
+- Validación posterior: PHP sintaxis de las vistas modificadas, Vite y Playwright público 45/45 aprobados. 04E sigue pendiente de aprobación visual humana.
+
+### Nuevo alcance: Noticias automáticas — Hitos A/B/C iniciales
+
+- Se añadió `NewsFeedProvider` y `RssNewsFeedProvider` con XML sin DTD/entidades externas, límite de respuesta, timeout, HTTPS, host permitido, validación de enlaces, fechas Lima, deduplicación y orden descendente.
+- `NewsFeedService` mantiene caché compartida en `storage/cache/news-feed.json` (aislada automáticamente en `storage/e2e/`), escritura temporal/atómica y TTL configurable de 300 segundos. La fuente no se consulta si `NEWS_FEED_ENABLED` no es `true`; por tanto no se habilitó una fuente cuya autorización comercial aún no está verificada.
+- Noticias ya presenta estados de actualización, pausa/reanudación, vacío/error, contador de próxima comprobación y titulares escapados con fuente, fecha y enlace original. Facebook queda como complemento externo.
+- Se añadieron fixtures unitarios para XML válido, orden, escape y rechazo de host no autorizado.
+- Validación nueva: PHPUnit 84/143, PHPStan nivel 6 sin errores, PHPCS aprobado, Vite correcto, Playwright público 48/48 y `git diff --check` aprobado.
+- Pendiente inmediato: conectar el mismo feed automático al resumen de Home sin duplicar el bloque editorial, revisar autorización/condiciones de las fuentes peruanas y completar capturas comparables de Home/Noticias. No se debe activar Google News en producción sin esa verificación.
+
+### 04E.1 — Reconciliación técnica
+
+La decisión vigente sustituye el alcance RSS anterior: no se utilizarán RSS externos, RSS2JSON ni scraping como fuente pública. La implementación experimental fue retirada selectivamente; Facebook oficial permanece como fuente institucional pública. La matriz de permisos y el alcance funcional reconciliados están en `docs/product/permissions-matrix.md` y `docs/product/functional-scope.md`.
+
+El bloque histórico de Noticias automáticas se conserva únicamente como registro de una exploración descartada; no representa el estado actual ni debe reactivarse.
+
+### 04E — Rediseño funcional de Inicio y Noticias (evaluación 2026-12-02)
+
+- La experiencia pública no consulta el CRUD manual de noticias: `NewsController` conserva la ruta y el contrato de vista, pero entrega una colección vacía; el contenido visible continúa siendo el parcial oficial de Facebook con fallback y enlace institucional.
+- Se verificó la viabilidad de Google News RSS. La documentación oficial indica que Google News dejó de utilizar feeds RSS enviados por Publisher Center y remite a páginas editoriales automáticas; no existe una autorización pública suficiente para redistribuir sus resultados en la web de Radio Rumbo. Por ello no se activa ningún feed externo ni se inventan titulares.
+- El rediseño automático queda bloqueado hasta contar con una fuente cuyo permiso de redistribución, identidad del medio y disponibilidad técnica estén confirmados. La arquitectura prevista (cliente restringido, caché y normalización) no se incorpora prematuramente.
+- Home conserva banners, audio, TEVE y programación real; no se añade un segundo reproductor ni se modifican datos institucionales.
+
+### 04E.2.V — Validación y cierre parcial (2026-12-02)
+
+- La prueba administrativa obsoleta de Configuración fue sustituida por una comprobación de HTTP 403, ausencia de formulario y ausencia de datos restringidos para Admin.
+- Se añadió `editorial-auth.spec.js` para validar el acceso Editorial cuando el propietario proporcione sus credenciales E2E mediante DPAPI; sin esas variables la prueba queda omitida de forma explícita.
+- `setup-e2e-editorial.ps1` incorpora únicamente las entradas Editorial al almacén DPAPI existente, sin reemplazar credenciales previas.
+- La migración Editorial es aditiva, conserva IDs/relaciones y recrea el CHECK de roles; no se ejecutó sobre ninguna base.
+- Validación local: PHPUnit 83/143, PHPStan 0, PHPCS aprobado, Vite correcto, sintaxis PHP correcta y `git diff --check` aprobado. Playwright autenticado permanece pendiente de ejecución desde PowerShell del propietario.
+
+## Validación
+
+Se registrarán aquí únicamente ejecuciones realizadas durante esta fase. La regresión administrativa 81/81 pertenece a una ejecución del propietario y no se atribuirá a Codex.
