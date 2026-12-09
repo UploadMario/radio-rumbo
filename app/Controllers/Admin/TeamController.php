@@ -67,7 +67,8 @@ final class TeamController
 
         if ($errors === []) {
             try {
-                $result = $this->teamService()->create($input);
+                $upload = is_array($input['_image_upload'] ?? null) ? $input['_image_upload'] : null;
+                $result = $this->teamService()->create($input, $upload);
             } catch (Throwable) {
                 $result = [
                     'ok' => false,
@@ -117,7 +118,8 @@ final class TeamController
 
         if ($errors === []) {
             try {
-                $result = $this->teamService()->update($id, $input);
+                $upload = is_array($input['_image_upload'] ?? null) ? $input['_image_upload'] : null;
+                $result = $this->teamService()->update($id, $input, $upload);
             } catch (Throwable) {
                 $result = [
                     'ok' => false,

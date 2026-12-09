@@ -18,6 +18,7 @@ const adminCredentials = {
   password: process.env.E2E_ADMIN_PASSWORD,
 };
 const adminConfigured = Object.values(adminCredentials).every((value) => typeof value === 'string' && value !== '');
+const imageFixture = path.resolve('public/assets/img/radio-rumbo-isotype-web.png');
 
 function runJsonHelper(helper, payload) {
   const output = execFileSync(php, [helper], {
@@ -126,6 +127,54 @@ test.describe('ciclo editorial E2E', () => {
       expect(after).toEqual(before);
     } finally {
       runJsonHelper(authFixtureHelper, { action: 'delete', kind: 'news', label, id });
+    }
+  });
+
+  test('crea una noticia con portada y verifica su referencia privada y autorizada', async ({ page, browser }) => {
+    const title = `E2E Media News ${Date.now()}`;
+    fixtures.push({ id: 0, titles: [title] });
+    await login(page);
+    await page.goto('/admin/news/create/');
+    await page.locator('input[name="title"]').fill(title);
+    await page.locator('input[name="category"]').fill('fixture');
+    await page.locator('textarea[name="summary"]').fill('Resumen multimedia aislado.');
+    await page.locator('textarea[name="body"]').fill('Contenido multimedia aislado.');
+    await page.locator('input[name="image_alt"]').fill('Imagen de prueba editorial');
+    await page.locator('input[name="image"]').setInputFiles(imageFixture);
+    await page.locator('button[type="submit"]').click();
+    await expect(page).toHaveURL(/\/admin\/news\/?$/);
+    const row = page.locator('tr', { hasText: title });
+    await expect(row).toBeVisible();
+    const editUrl = await row.locator('a[href*="/admin/news/edit/"]').getAttribute('href');
+    expect(editUrl).toBeTruthy();
+    await page.goto(editUrl);
+    const imageUrl = await page.locator('.admin-media-current img').getAttribute('src');
+    expect(imageUrl).toMatch(/^\/admin\/news\/media\/\?id=\d+$/);
+    const authorizedImage = await page.request.get(imageUrl);
+    expect(authorizedImage.status()).toBe(200);
+    expect(authorizedImage.headers()['content-type']).toMatch(/^image\//);
+    expect(authorizedImage.headers()['cache-control']).toContain('private');
+    await expect(page.locator('input[name="image_alt"]')).toHaveValue('Imagen de prueba editorial');
+
+    const guestContext = await browser.newContext();
+    try {
+      const guestImage = await guestContext.request.get(imageUrl, { maxRedirects: 0 });
+      expect(guestImage.status()).toBe(302);
+      expect(guestImage.headers().location).toContain('/admin/login/');
+    } finally {
+      await guestContext.close();
+    }
+
+    if (adminConfigured) {
+      const adminContext = await browser.newContext();
+      try {
+        const adminPage = await adminContext.newPage();
+        await loginAs(adminPage, adminCredentials);
+        const adminImage = await adminPage.request.get(imageUrl);
+        expect(adminImage.status()).toBe(403);
+      } finally {
+        await adminContext.close();
+      }
     }
   });
 });

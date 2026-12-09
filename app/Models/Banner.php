@@ -117,6 +117,21 @@ final class Banner
         return is_array($row) ? (int) $row['total'] : 0;
     }
 
+    public function countByImagePath(string $imagePath, ?int $excludeId = null): int
+    {
+        $sql = 'SELECT COUNT(*) FROM banners WHERE image_path = :image_path';
+        $parameters = ['image_path' => $imagePath];
+        if ($excludeId !== null) {
+            $sql .= ' AND id <> :exclude_id';
+            $parameters['exclude_id'] = $excludeId;
+        }
+
+        $statement = $this->pdo()->prepare($sql);
+        $statement->execute($parameters);
+
+        return (int) $statement->fetchColumn();
+    }
+
     /**
      * @param array<string, mixed> $data
      * @return array<string, mixed>

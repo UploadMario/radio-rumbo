@@ -1,9 +1,9 @@
 import '../styles/admin.css';
 import './navigation.js';
 
-const bannerInput = document.querySelector('[data-banner-image]');
+const mediaInput = document.querySelector('[data-media-image], [data-banner-image]');
 
-if (bannerInput instanceof HTMLInputElement) {
+if (mediaInput instanceof HTMLInputElement) {
   Promise.all([
     import('filepond'),
     import('filepond-plugin-file-validate-type'),
@@ -18,7 +18,8 @@ if (bannerInput instanceof HTMLInputElement) {
       validateSize.default,
       imagePreview.default,
     );
-    FilePond.create(bannerInput, {
+    const area = mediaInput.dataset.mediaArea || 'banners';
+    FilePond.create(mediaInput, {
       allowProcess: false,
       allowMultiple: false,
       storeAsFile: true,
@@ -35,7 +36,7 @@ if (bannerInput instanceof HTMLInputElement) {
       labelButtonRemoveItem: 'Eliminar imagen',
       labelButtonAbortItemLoad: 'Cancelar carga',
       styleButtonRemoveItemPosition: 'button',
-      ariaLabel: 'Seleccionar imagen del banner',
+      ariaLabel: area === 'team' ? 'Seleccionar foto del integrante' : 'Seleccionar imagen del banner',
     });
   });
 }

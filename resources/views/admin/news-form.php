@@ -8,6 +8,7 @@ $errors = is_array($errors ?? null) ? $errors : [];
 $old = is_array($old ?? null) ? $old : [];
 $action = is_string($action ?? null) ? $action : '/admin/news/create/';
 $heading = is_string($heading ?? null) ? $heading : 'Noticia';
+$imagePreviewUrl = is_string($imagePreviewUrl ?? null) ? $imagePreviewUrl : '';
 ?>
 <header class="admin-topbar">
     <div>
@@ -21,7 +22,7 @@ $heading = is_string($heading ?? null) ? $heading : 'Noticia';
 
 <section class="admin-panel">
     <?php if (isset($errors['_form'])): ?><div class="admin-error"><?= $e((string) $errors['_form']) ?></div><?php endif; ?>
-    <form class="admin-form" action="<?= $e($action) ?>" method="post">
+    <form class="admin-form" action="<?= $e($action) ?>" method="post" enctype="multipart/form-data">
         <input type="hidden" name="_csrf_token" value="<?= $e(SecurityHelper::csrfToken()) ?>">
         <?php if (isset($old['id'])): ?><input type="hidden" name="id" value="<?= $e((string) $old['id']) ?>"><?php endif; ?>
 
@@ -43,6 +44,23 @@ $heading = is_string($heading ?? null) ? $heading : 'Noticia';
             <textarea name="summary" rows="3"><?= $e((string) ($old['summary'] ?? '')) ?></textarea>
             <?php if (isset($errors['summary'])): ?><small><?= $e((string) $errors['summary']) ?></small><?php endif; ?>
         </label>
+
+        <label>Imagen de portada (opcional)
+            <input data-media-image data-media-area="news" type="file" name="image" accept="image/jpeg,image/png,image/webp" aria-describedby="news-image-help">
+            <small id="news-image-help">Puedes arrastrar una imagen o seleccionarla. Se validará y optimizará al guardar.</small>
+        </label>
+
+        <label>Texto alternativo de la imagen
+            <input type="text" name="image_alt" maxlength="180" value="<?= $e((string) ($old['image_alt'] ?? '')) ?>">
+            <?php if (isset($errors['image_alt'])): ?><small><?= $e((string) $errors['image_alt']) ?></small><?php endif; ?>
+        </label>
+        <?php if ((string) ($old['image_path'] ?? '') !== '' && $imagePreviewUrl !== ''): ?>
+            <div class="admin-media-current">
+                <span>Imagen actual</span>
+                <img src="<?= $e($imagePreviewUrl) ?>" alt="<?= $e((string) ($old['image_alt'] ?? 'Imagen de portada')) ?>" loading="lazy">
+                <label><input type="checkbox" name="remove_image" value="1"> Retirar imagen al guardar</label>
+            </div>
+        <?php endif; ?>
 
         <label>Contenido
             <textarea name="body" rows="8"><?= $e((string) ($old['body'] ?? '')) ?></textarea>

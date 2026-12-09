@@ -36,8 +36,10 @@ try {
     }
 
     $pdo->beginTransaction();
-    $find = $pdo->prepare('SELECT id, title, slug FROM news WHERE id = :id');
-    $findByTitle = $pdo->prepare('SELECT id, title, slug FROM news WHERE title = :title AND slug LIKE :prefix');
+    $find = $pdo->prepare('SELECT id, title, slug, image_path FROM news WHERE id = :id');
+    $findByTitle = $pdo->prepare(
+        'SELECT id, title, slug, image_path FROM news WHERE title = :title AND slug LIKE :prefix'
+    );
     $delete = $pdo->prepare(
         'DELETE FROM news
          WHERE id = :id AND title = :title AND slug LIKE :prefix'
@@ -45,6 +47,8 @@ try {
     $auditDelete = $pdo->prepare(
         'DELETE FROM audit_logs WHERE entity_type = :entity_type AND entity_id = :entity_id'
     );
+    $references = $pdo->prepare('SELECT COUNT(*) FROM news WHERE image_path = :image_path');
+    $filesToRemove = [];
     foreach ($fixtures as $fixture) {
         if (!is_array($fixture) || !isset($fixture['id'])) {
             throw new RuntimeException('Fixture de noticia inválido.');
@@ -80,6 +84,7 @@ try {
         }
         $title = (string) $row['title'];
         $id = (int) $row['id'];
+        $imagePath = (string) ($row['image_path'] ?? '');
         if (!in_array($title, $allowedTitles, true) || !str_starts_with((string) $row['slug'], 'e2e-')) {
             throw new RuntimeException('Fixture de noticia fuera del alcance seguro.');
         }
@@ -89,8 +94,29 @@ try {
             throw new RuntimeException('No se pudo eliminar exactamente un fixture E2E.');
         }
         $auditDelete->execute(['entity_type' => 'news', 'entity_id' => $id]);
+        if (preg_match('#^private://news/([a-f0-9]{32}\.(?:jpg|png|webp))$#', $imagePath, $matches) === 1) {
+            $filesToRemove[] = [
+                'path' => $imagePath,
+                'file' => dirname(__DIR__, 3) . '/storage/e2e/media/news/' . $matches[1],
+            ];
+        }
     }
     $pdo->commit();
+
+    foreach ($filesToRemove as $candidate) {
+        $references->execute(['image_path' => $candidate['path']]);
+        if ((int) $references->fetchColumn() > 0) {
+            continue;
+        }
+        $root = realpath(dirname(__DIR__, 3) . '/storage/e2e/media/news');
+        $file = realpath($candidate['file']);
+        if ($root === false || $file === false || !str_starts_with($file, $root . DIRECTORY_SEPARATOR)) {
+            throw new RuntimeException('La imagen del fixture E2E está fuera del almacenamiento permitido.');
+        }
+        if (is_file($file) && !unlink($file)) {
+            throw new RuntimeException('No se pudo limpiar la imagen del fixture E2E.');
+        }
+    }
 } catch (Throwable) {
     if (isset($pdo) && $pdo->inTransaction()) {
         $pdo->rollBack();

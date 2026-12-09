@@ -12,7 +12,8 @@ final class TeamService
 {
     public function __construct(
         private ?TeamMember $team = null,
-        private ?TeamMemberValidator $validator = null
+        private ?TeamMemberValidator $validator = null,
+        private ?MediaImageService $media = null
     ) {
     }
 
@@ -42,9 +43,10 @@ final class TeamService
 
     /**
      * @param array<string, mixed> $input
+     * @param array<string, mixed>|null $upload
      * @return array{ok:bool,errors:array<string,string>,id:int|null,data:array<string,mixed>}
      */
-    public function create(array $input): array
+    public function create(array $input, ?array $upload = null): array
     {
         $data = $this->normalize($input);
         $errors = $this->teamValidator()->validate($data);
@@ -53,23 +55,72 @@ final class TeamService
             return ['ok' => false, 'errors' => $errors, 'id' => null, 'data' => $data];
         }
 
-        return ['ok' => true, 'errors' => [], 'id' => $this->repository()->create($data), 'data' => $data];
+        $stored = null;
+        try {
+            if ($upload !== null && (int) ($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                $stored = $this->mediaService()->store($upload, ImagePolicy::team());
+                $data['photo_path'] = $stored;
+            }
+            $id = $this->repository()->create($data);
+        } catch (\Throwable $exception) {
+            if ($stored !== null) {
+                $this->mediaService()->removeIfOwned($stored, ImagePolicy::team());
+            }
+            throw $exception;
+        }
+
+        return ['ok' => true, 'errors' => [], 'id' => $id, 'data' => $data];
     }
 
     /**
      * @param array<string, mixed> $input
+     * @param array<string, mixed>|null $upload
      * @return array{ok:bool,errors:array<string,string>,data:array<string,mixed>}
      */
-    public function update(int $id, array $input): array
+    public function update(int $id, array $input, ?array $upload = null): array
     {
         $data = $this->normalize($input);
+        $current = $this->repository()->find($id);
+        if (is_array($current) && (string) ($data['photo_path'] ?? '') === '') {
+            $data['photo_path'] = (string) ($current['photo_path'] ?? '');
+        }
         $errors = $this->teamValidator()->validate($data);
 
         if ($errors !== []) {
             return ['ok' => false, 'errors' => $errors, 'data' => $data];
         }
 
-        $this->repository()->update($id, $data);
+        if (is_array($current) && (string) ($input['remove_photo'] ?? '') === '1') {
+            $data['photo_path'] = '';
+        } elseif (is_array($current) && (string) ($data['photo_path'] ?? '') === '') {
+            $data['photo_path'] = (string) ($current['photo_path'] ?? '');
+        }
+        $stored = null;
+        try {
+            if ($upload !== null && (int) ($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                $stored = $this->mediaService()->store($upload, ImagePolicy::team());
+                $data['photo_path'] = $stored;
+            }
+            $this->repository()->update($id, $data);
+        } catch (\Throwable $exception) {
+            if ($stored !== null) {
+                $this->mediaService()->removeIfOwned($stored, ImagePolicy::team());
+            }
+            throw $exception;
+        }
+
+        if ($stored !== null && is_array($current)) {
+            $oldPath = (string) ($current['photo_path'] ?? '');
+            if ($oldPath !== '' && $oldPath !== $stored && $this->photoReferencedElsewhere($oldPath, $id) === false) {
+                $this->mediaService()->removeIfOwned($oldPath, ImagePolicy::team());
+            }
+        }
+        if (
+            $stored === null && is_array($current) && (string) ($current['photo_path'] ?? '') !== ''
+            && $data['photo_path'] === '' && !$this->photoReferencedElsewhere((string) $current['photo_path'], $id)
+        ) {
+            $this->mediaService()->removeIfOwned((string) $current['photo_path'], ImagePolicy::team());
+        }
 
         return ['ok' => true, 'errors' => [], 'data' => $data];
     }
@@ -92,6 +143,11 @@ final class TeamService
     public function activeCount(): int
     {
         return $this->repository()->activeCount();
+    }
+
+    public function photoReferencedElsewhere(string $photoPath, int $exceptId): bool
+    {
+        return $this->repository()->countByPhotoPath($photoPath, $exceptId) > 0;
     }
 
     /**
@@ -129,5 +185,14 @@ final class TeamService
         }
 
         return $this->validator;
+    }
+
+    private function mediaService(): MediaImageService
+    {
+        if (!$this->media instanceof MediaImageService) {
+            $this->media = new MediaImageService();
+        }
+
+        return $this->media;
     }
 }

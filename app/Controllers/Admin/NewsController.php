@@ -8,6 +8,8 @@ use App\Core\View;
 use App\Helpers\SecurityHelper;
 use App\Middleware\RoleMiddleware;
 use App\Models\Role;
+use App\Services\ImagePolicy;
+use App\Services\MediaImageService;
 use App\Services\NewsService;
 use App\Services\SessionService;
 use Throwable;
@@ -62,6 +64,8 @@ final class NewsController
             'category' => '',
             'status' => 'draft',
             'published_at' => '',
+            'image_path' => '',
+            'image_alt' => '',
         ], [], '/admin/news/create/', 'Crear noticia');
     }
 
@@ -76,7 +80,8 @@ final class NewsController
 
         if ($errors === []) {
             try {
-                $result = $this->newsService()->create($input, $user['id']);
+                $upload = is_array($input['_image_upload'] ?? null) ? $input['_image_upload'] : null;
+                $result = $this->newsService()->create($input, $user['id'], $upload);
                 $ok = $result['ok'];
                 $resultErrors = $result['errors'];
                 $resultData = $result['data'];
@@ -106,7 +111,15 @@ final class NewsController
         $user = $this->requireUser();
         $item = $this->findOrRedirect($id);
 
-        $this->renderForm($mock, $user, $item, [], '/admin/news/edit/?id=' . $id, 'Editar noticia');
+        $this->renderForm(
+            $mock,
+            $user,
+            $item,
+            [],
+            '/admin/news/edit/?id=' . $id,
+            'Editar noticia',
+            '/admin/news/media/?id=' . $id
+        );
     }
 
     /**
@@ -121,7 +134,8 @@ final class NewsController
 
         if ($errors === []) {
             try {
-                $result = $this->newsService()->update($id, $input, $user['id']);
+                $upload = is_array($input['_image_upload'] ?? null) ? $input['_image_upload'] : null;
+                $result = $this->newsService()->update($id, $input, $user['id'], $upload);
                 $ok = $result['ok'];
                 $resultErrors = $result['errors'];
                 $resultData = $result['data'];
@@ -140,7 +154,47 @@ final class NewsController
             $input = $resultData;
         }
 
-        $this->renderForm($mock, $user, $input, $errors, '/admin/news/edit/?id=' . $id, 'Editar noticia');
+        $this->renderForm(
+            $mock,
+            $user,
+            $input,
+            $errors,
+            '/admin/news/edit/?id=' . $id,
+            'Editar noticia',
+            '/admin/news/media/?id=' . $id
+        );
+    }
+
+    public function media(int $id): void
+    {
+        $this->requireUser();
+        $item = $this->newsService()->find($id);
+        $reference = is_array($item) ? (string) ($item['image_path'] ?? '') : '';
+        $file = (new MediaImageService())->resolvePrivateReference($reference, ImagePolicy::news());
+        if ($file === null || !is_file($file)) {
+            http_response_code(404);
+            return;
+        }
+
+        $mime = function_exists('finfo_open')
+            ? (new \finfo(FILEINFO_MIME_TYPE))->file($file)
+            : false;
+        if (!is_string($mime) || !in_array($mime, ['image/jpeg', 'image/png', 'image/webp'], true)) {
+            http_response_code(404);
+            return;
+        }
+
+        $size = filesize($file);
+        if ($size === false) {
+            http_response_code(404);
+            return;
+        }
+
+        header('Content-Type: ' . $mime);
+        header('Content-Length: ' . $size);
+        header('Cache-Control: private, max-age=300');
+        header('X-Content-Type-Options: nosniff');
+        readfile($file);
     }
 
     /**
@@ -197,7 +251,8 @@ final class NewsController
         array $old,
         array $errors,
         string $action,
-        string $heading
+        string $heading,
+        ?string $imagePreviewUrl = null
     ): void {
         View::render('layouts.admin', [
             'active' => 'noticias',
@@ -205,6 +260,7 @@ final class NewsController
             'contentView' => 'news-form',
             'errors' => $errors,
             'heading' => $heading,
+            'imagePreviewUrl' => $imagePreviewUrl,
             'mock' => $mock,
             'old' => $old,
             'pageTitle' => 'Radio Rumbo - ' . $heading,

@@ -33,7 +33,8 @@ try {
         throw new RuntimeException('La conexión no apunta a radio_rumbo_e2e.');
     }
     $statement = $pdo->prepare(
-        'SELECT id, title, slug, status, published_at FROM news WHERE id = :id AND title = :title'
+        'SELECT id, title, slug, status, published_at, image_path, image_alt
+         FROM news WHERE id = :id AND title = :title'
     );
     $statement->execute(['id' => $id, 'title' => $title]);
     echo json_encode($statement->fetch() ?: [], JSON_THROW_ON_ERROR) . PHP_EOL;

@@ -78,6 +78,11 @@ final class BannerService
         return $this->repository()->activeCount();
     }
 
+    public function imageReferencedElsewhere(string $imagePath, int $exceptId): bool
+    {
+        return $imagePath !== '' && $this->repository()->countByImagePath($imagePath, $exceptId) > 0;
+    }
+
     /**
      * @param array<string, mixed> $input
      * @return array<string, mixed>

@@ -47,4 +47,20 @@ final class TeamServiceTest extends TestCase
 
         self::assertCount(1, $service->active());
     }
+
+    public function testUpdateWithoutUploadPreservesExistingPhotoReference(): void
+    {
+        $service = new TeamService(new TeamMember($this->pdo));
+        $created = $service->create([
+            'name' => 'Conductor con foto',
+            'role' => 'Conduccion',
+            'photo_path' => '/uploads/team/existing.jpg',
+            'is_active' => '1',
+        ]);
+        $id = (int) ($created['id'] ?? 0);
+
+        $service->update($id, ['name' => 'Conductor actualizado', 'role' => 'Conduccion']);
+
+        self::assertSame('/uploads/team/existing.jpg', $service->find($id)['photo_path']);
+    }
 }

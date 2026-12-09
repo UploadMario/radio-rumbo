@@ -131,6 +131,21 @@ final class TeamMember
         return is_array($row) ? (int) $row['total'] : 0;
     }
 
+    public function countByPhotoPath(string $photoPath, ?int $excludeId = null): int
+    {
+        $sql = 'SELECT COUNT(*) AS total FROM team_members WHERE photo_path = :photo_path';
+        $params = ['photo_path' => $photoPath];
+        if ($excludeId !== null) {
+            $sql .= ' AND id <> :exclude_id';
+            $params['exclude_id'] = $excludeId;
+        }
+        $statement = $this->pdo()->prepare($sql);
+        $statement->execute($params);
+        $row = $statement->fetch();
+
+        return is_array($row) ? (int) $row['total'] : 0;
+    }
+
     /**
      * @param array<string, mixed> $data
      * @return array<string, mixed>
