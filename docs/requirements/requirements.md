@@ -28,6 +28,29 @@
 - Refinar el reproductor flotante como componente visual principal, sin conectarlo a stream real.
 - Reforzar módulos planificados con etiquetas profesionales.
 
+## Alcance Fase 2.0
+
+- Conexión real a MySQL mediante PDO.
+- Login administrativo funcional.
+- Sesiones seguras con regeneración de ID al iniciar sesión.
+- Logout administrativo.
+- Dashboard protegido.
+- Roles limitados a `Super Admin` y `Admin`.
+- Configuración general básica desde `settings` con fallback.
+- CRUD mínimo de noticias.
+- Página pública de noticias leyendo solo registros `published`.
+- CSRF y validación servidor en formularios administrativos.
+
+## Alcance Fase 2.0.1
+
+- Crear usuarios locales de desarrollo con script seguro e idempotente.
+- Configurar audio en vivo real por `STREAM_AUDIO_URL`.
+- Configurar widget de video en vivo por `LIVE_VIDEO_WIDGET_URL`.
+- Configurar página oficial de Facebook y plugin de página.
+- Mostrar estados de medios en dashboard.
+- Mantener todos los embeds como configuración externa validada por HTTPS.
+- No implementar podcasts, ranking, uploads, métricas avanzadas ni nuevos roles.
+
 ## Requisitos no funcionales
 
 - Compatible con PHP 8.1+ y MySQL.

@@ -70,6 +70,58 @@ composer test
 
 La suite incluye pruebas para helpers de seguridad, slugs, roles permitidos, renderizado de vistas y estructura de datos mock.
 
+## Fase 2.0 Backend mínimo
+
+Ya existe funcionalidad real mínima para:
+
+- Conexión MySQL por PDO usando variables de `.env`.
+- Login administrativo en `/admin/login/`.
+- Dashboard protegido en `/admin/dashboard/`.
+- Logout en `/admin/logout/`.
+- CRUD mínimo de noticias en `/admin/news/`.
+- Noticias públicas dinámicas en `/noticias/`, mostrando solo estado `published`.
+- Lectura básica de configuración desde tabla `settings` con fallback seguro.
+
+Para crear el usuario inicial:
+
+1. Importar `database/schema.sql` y luego `database/seed.sql`.
+2. Generar un hash local:
+
+```bash
+php -r "echo password_hash('CAMBIAR_ESTA_CONTRASENA_LOCALMENTE', PASSWORD_DEFAULT), PHP_EOL;"
+```
+
+3. Usar `database/create-initial-user.example.sql` como referencia.
+4. Reemplazar el hash placeholder manualmente antes de ejecutar el INSERT.
+5. No guardar contraseñas reales ni hashes productivos en Git.
+
+La recuperación de contraseña, usuarios avanzados, uploads, podcasts, ranking, equipo funcional y métricas avanzadas siguen como fases futuras.
+
+## Fase 2.0.1 Medios y usuarios locales
+
+Credenciales locales sugeridas, solo para desarrollo:
+
+- Super Admin: `superadmin.local@radiorumbo.test` / `LocalOnly#2026!`
+- Admin: `admin.local@radiorumbo.test` / `AdminLocal#2026!`
+
+Estas credenciales no son de producción, no deben usarse en DonWeb y deben cambiarse antes de publicar.
+
+Para crearlas o actualizarlas en la base local:
+
+```bash
+php database/create-local-users.php
+```
+
+El script solo corre con `APP_ENV=local`, lee `.env`, usa `password_hash()` y no crea roles nuevos.
+
+Medios configurados:
+
+- Audio en vivo: `https://mediastreamm.com/8008/stream;`
+- Video en vivo: `https://servilive.com/live-stream-video-widget/tvrumbo`
+- Facebook oficial: `https://www.facebook.com/radiorumboperu`
+
+El audio usa `<audio>` HTML5 y requiere interacción del usuario. El bloque de Facebook usa iframe oficial del plugin de página; puede fallar por cookies, navegador o políticas externas. El sistema no hace scraping ni usa API privada de Facebook.
+
 ## Servidor local
 
 ```bash
