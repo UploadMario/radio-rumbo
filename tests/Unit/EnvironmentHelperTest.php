@@ -13,6 +13,8 @@ final class EnvironmentHelperTest extends TestCase
     {
         putenv('APP_TIMEZONE');
         unset($_ENV['APP_TIMEZONE'], $_SERVER['APP_TIMEZONE']);
+        putenv('DB_PASSWORD');
+        unset($_ENV['DB_PASSWORD'], $_SERVER['DB_PASSWORD']);
     }
 
     public function testTimezoneUsesAmericaLimaFallback(): void
@@ -32,5 +34,12 @@ final class EnvironmentHelperTest extends TestCase
         putenv('APP_TIMEZONE=America/Lima');
 
         self::assertSame('America/Lima', EnvironmentHelper::timezone());
+    }
+
+    public function testSecretPreservesWhitespace(): void
+    {
+        putenv('DB_PASSWORD=  literal password  ');
+
+        self::assertSame('  literal password  ', EnvironmentHelper::secret('DB_PASSWORD'));
     }
 }

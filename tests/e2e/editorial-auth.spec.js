@@ -3,6 +3,11 @@ import { expect, test } from '@playwright/test';
 const email = process.env.E2E_EDITORIAL_EMAIL;
 const password = process.env.E2E_EDITORIAL_PASSWORD;
 const configured = typeof email === 'string' && email !== '' && typeof password === 'string' && password !== '';
+const authRequired = process.env.E2E_AUTH_REQUIRED === '1';
+
+if (authRequired && !configured) {
+  throw new Error('La suite autenticada requiere E2E_EDITORIAL_* cuando E2E_AUTH_REQUIRED=1.');
+}
 
 test.describe('rol Editorial E2E', () => {
   test.skip(!configured, 'Requiere E2E_EDITORIAL_EMAIL y E2E_EDITORIAL_PASSWORD protegidos externamente.');

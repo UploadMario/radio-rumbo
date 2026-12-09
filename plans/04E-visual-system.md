@@ -153,3 +153,32 @@ Se registrarán aquí únicamente ejecuciones realizadas durante esta fase. La r
 - Los configuradores DPAPI validan `SecureString` no vacía, preservan entradas existentes y permiten actualizar Editorial solo con `-ForceUpdate`. La prueba con CLIXML ficticio aprobó preservación y rechazó un archivo con contraseñas de texto plano.
 - Motor real: el servicio Windows `mysql` aparece iniciado, pero `127.0.0.1:3306` no está escuchando; Docker no es accesible desde este contexto. No se ejecutó SQL, migración ni Playwright autenticado. PHPUnit 84/147, PHPStan 0, PHPCS, Composer validate, Vite, sintaxis PHP/PowerShell y `git diff --check` permanecen aprobados.
 - `scripts/run-e2e.ps1` valida ahora el puerto, roles únicos, roles desconocidos, estado activo y `password_verify()` de cada cuenta antes de arrancar Playwright; con `-PrepareUpdate` comprueba Super Admin/Admin antes y los tres roles después.
+### Cobertura de autorización preparada (2026-12-03)
+
+- Se añadieron `authorization-matrix.spec.js`, `editorial-news.spec.js`, `session-revocation.spec.js` y utilidades aisladas para noticias y sesiones temporales. Cubren matriz GET, POST denegados con CSRF, dashboard sin enlaces restringidos, ciclo editorial completo, no exposición pública y revocación de rol/estado durante una sesión.
+- `editorial-auth.spec.js` ya falla explícitamente cuando `E2E_AUTH_REQUIRED=1` y faltan sus credenciales; el modo público independiente conserva sus omisiones controladas.
+- Playwright descubre ahora **123 pruebas en 9 archivos** (41 por viewport). La enumeración se ejecutó con `--list`; no se ejecutó la suite HTTP porque no hay servidor SQL aislado disponible.
+- Diagnóstico SQL: `C:\xampp\mysql\bin\mysqld.exe` es MariaDB 10.4.32, el servicio `mysql` figura iniciado, `my.ini` declara 3306, pero no existe escucha TCP ni conexión utilizable. Docker tampoco es accesible desde Codex. No se reiniciaron servicios ni se tocó ninguna base.
+- Validaciones: PHPUnit 84/147, PHPStan 0, PHPCS aprobado, Composer validate, Vite, sintaxis PHP/PowerShell y `git diff --check`. La ejecución real de autorización, ciclo editorial, revocación y migraciones queda bloqueada por el motor SQL/credenciales E2E del propietario.
+- Las utilidades de limpieza de banners y noticias validan también host/puerto local antes de abrir PDO, además de `APP_ENV`, base efectiva y pertenencia del fixture.
+
+### Preparación de aceptación operativa (2026-12-03)
+
+- La matriz administrativa ahora crea fixtures identificables en `radio_rumbo_e2e` para los POST denegados, obtiene un CSRF válido y compara el registro antes/después; ya no usa IDs inexistentes ni tokens ficticios.
+- El dashboard administrativo se comprueba mediante sus superficies reales: métricas, acciones rápidas, indicadores de publicación, enlaces de módulos y visibilidad de la navegación por rol.
+- El ciclo editorial consulta directamente `news` en cada transición draft → published → archived mediante un helper de solo lectura. La limpieza puede localizar un fixture aún sin ID, exige título/slug E2E y elimina sus `audit_logs` asociados dentro de la misma transacción.
+- La revocación de sesión crea y elimina un usuario temporal independiente por prueba; no comparte estado entre cambio de rol y desactivación.
+- Contacto conserva `405 Allow: GET, HEAD` y, cuando el entorno aislado está disponible, compara el conteo de `contact_messages` antes/después para demostrar que no persiste solicitudes.
+- `EnvironmentHelper::secret()` y `Database` preservan literalmente contraseñas con espacios; PHPUnit cubre ese contrato sin exponer secretos.
+- Validación ejecutada: PHPUnit **85 pruebas / 148 aserciones**, PHPStan nivel 6 sin errores, PHPCS aprobado, sintaxis PHP/JS correcta, `git diff --check` aprobado y Playwright `--list` descubre **123 pruebas en 9 archivos**. No se ejecutó HTTP E2E: MariaDB 10.4.32 está instalada, pero no hay listener TCP en 127.0.0.1:3306.
+- La ejecución bloqueada anterior quedó resuelta en una instancia temporal; los resultados y el alcance de las escrituras descartables se detallan en la sección siguiente.
+
+### Ejecución funcional en instancia descartable (2026-12-03)
+
+- Se inicializó una instancia MariaDB **10.4.32** con `mysql_install_db.exe` en un datadir temporal nuevo, puerto `33306` y bind `127.0.0.1`; no se tocó el servicio ni el datadir de XAMPP. Se detuvo y eliminó exclusivamente al finalizar.
+- La migración SQL real aprobó esquema vigente, esquema legacy de dos roles, estado sin CHECK y reejecución idempotente. Rechazó un rol desconocido y un CHECK inesperado antes de DDL; `CHECK_CLAUSE` observado en MariaDB fue `` `name` in ('Super Admin','Admin','Editorial') ``.
+- `prepare-e2e.php --update` rechazó una contraseña ficticia incorrecta sin crear Editorial y, con las credenciales ficticias correctas, creó exactamente la cuenta Editorial conservando los IDs de Super Admin/Admin y sus relaciones.
+- Se completaron las aserciones focalizadas de dashboard por rol y de fixtures RBAC no vacíos, con estado intacto después del POST denegado.
+- La regresión autenticada real sobre la instancia temporal ejecutó **123/123 Playwright aprobadas** en mobile, tablet y desktop. La validación focalizada de banners ejecutó **18/18 aprobadas**.
+- La regresión de banners reveló y corrigió un defecto real: al sustituir una imagen quedaba huérfano el archivo anterior. `BannerController` elimina solo rutas generadas por el servicio y dentro del almacenamiento configurado; la prueba verifica que la referencia anterior responde 404 y la nueva sigue sirviéndose.
+- Se eliminaron tres PNG E2E creados por la ejecución anterior, previamente verificados por ruta y fecha; quedaron 18 archivos históricos preexistentes sin tocar. No quedaron datadirs temporales, procesos MariaDB ni listeners en los puertos de prueba.

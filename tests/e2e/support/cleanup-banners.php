@@ -3,7 +3,17 @@
 declare(strict_types=1);
 
 $payload = json_decode(stream_get_contents(STDIN), true);
-if (!is_array($payload) || getenv('APP_ENV') !== 'e2e' || getenv('DB_DATABASE') !== 'radio_rumbo_e2e') {
+$databaseHost = getenv('DB_HOST') ?: '';
+$databasePort = getenv('DB_PORT') ?: '3306';
+if (
+    !is_array($payload)
+    || getenv('APP_ENV') !== 'e2e'
+    || getenv('DB_DATABASE') !== 'radio_rumbo_e2e'
+    || !in_array($databaseHost, ['127.0.0.1', 'localhost'], true)
+    || !ctype_digit($databasePort)
+    || (int) $databasePort < 1
+    || (int) $databasePort > 65535
+) {
     fwrite(STDERR, "Limpieza E2E rechazada: entorno no aislado.\n");
     exit(2);
 }
@@ -15,7 +25,7 @@ if ($titles === []) {
 
 try {
     $pdo = new PDO(
-        'mysql:host=' . getenv('DB_HOST') . ';port=' . (getenv('DB_PORT') ?: '3306')
+        'mysql:host=' . $databaseHost . ';port=' . $databasePort
             . ';dbname=' . getenv('DB_DATABASE'),
         getenv('DB_USERNAME'),
         getenv('DB_PASSWORD'),
