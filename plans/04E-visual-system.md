@@ -116,6 +116,40 @@ El bloque histórico de Noticias automáticas se conserva únicamente como regis
 - La migración Editorial es aditiva, conserva IDs/relaciones y recrea el CHECK de roles; no se ejecutó sobre ninguna base.
 - Validación local: PHPUnit 83/143, PHPStan 0, PHPCS aprobado, Vite correcto, sintaxis PHP correcta y `git diff --check` aprobado. Playwright autenticado permanece pendiente de ejecución desde PowerShell del propietario.
 
+### Correcciones de revisión técnica independiente (2026-12-02)
+
+- `SessionService` revalida el usuario activo y su rol vigente mediante `User::findActiveById()` en cada solicitud (con caché únicamente dentro de la instancia de la solicitud); cuentas archivadas, inexistentes o con roles desconocidos pierden acceso inmediatamente.
+- Publicidad/Contacto dejó de aceptar POST internos y responde `405 Allow: GET, HEAD`; se conservaron únicamente canales institucionales configurados.
+- Dashboard consulta métricas solo después de comprobar permisos y omite enlaces restringidos del HTML.
+- `prepare-e2e.php` conserva credenciales literalmente, exige privilegios SQL verificables, valida las tres cuentas y limita el modo actualización a MySQL local E2E.
+- Validación nueva: PHPUnit 84/147, PHPStan 0, PHPCS aprobado, sintaxis PHP/PowerShell correcta y `git diff --check` aprobado. Playwright autenticado y migración real siguen pendientes por depender de DPAPI/base E2E.
+
+### Correcciones finales verificadas en GitHub (2026-12-02)
+
+- Dashboard filtra tarjetas, indicadores, métricas y enlaces según la matriz efectiva; no muestra ceros ficticios para módulos restringidos.
+- Publicidad/Contacto ofrece teléfono únicamente si existe configuración válida (`tel:`) y rechaza todos los métodos distintos de GET/HEAD con `405` y `Allow`.
+- `run-e2e.ps1 -PrepareUpdate` carga DPAPI, verifica Super Admin/Admin antes de actualizar, ejecuta la actualización explícita, comprueba Editorial después y restaura todas las variables de entorno al finalizar.
+- Validación local posterior: PHPUnit 84/147, PHPStan 0, PHPCS aprobado, Vite correcto, sintaxis PHP/PowerShell correcta y `git diff --check` aprobado. La migración real y Playwright autenticado continúan pendientes de ejecución autorizada.
+
 ## Validación
 
 Se registrarán aquí únicamente ejecuciones realizadas durante esta fase. La regresión administrativa 81/81 pertenece a una ejecución del propietario y no se atribuirá a Codex.
+### Corrección de preparación E2E Editorial (2026-12-02)
+
+- `database/prepare-e2e.php` ya no utiliza una excepción de inserción para decidir DDL. En modo `--update` verifica primero que los roles y cuentas Super Admin/Admin existan exactamente una vez, estén activos y coincidan con sus credenciales externas mediante `password_verify()`.
+- La restricción `chk_roles_name` se inspecciona mediante `information_schema`: se distinguen los estados sin CHECK, CHECK histórico de dos roles y CHECK vigente de tres roles; una definición inesperada aborta antes de modificar. Solo el estado histórico conocido ejecuta la DDL aditiva y luego se inserta Editorial si falta.
+- `SHOW GRANTS` deja de aceptarse por mera presencia: todos los privilegios deben apuntar a `radio_rumbo_e2e.*` (admitiendo únicamente `USAGE` global). No se ejecutó el preparador ni ninguna DDL en esta sesión.
+- Validación de esta corrección: sintaxis PHP correcta, PHPUnit 84/147, PHPStan nivel 6 sin errores, PHPCS aprobado y `git diff --check` aprobado. La ejecución real de `--update` y Playwright autenticado continúa reservada al entorno E2E autorizado del propietario.
+### Migración SQL Editorial alineada (2026-12-02)
+
+- `database/migrations/2026_12_02_phase_04e2_editorial_role.sql` ahora reconoce estados `none`, `legacy` y `current` mediante la cláusula completa normalizada, rechaza definiciones inesperadas antes de DDL y comprueba los roles base antes de modificar el CHECK.
+- La DDL solo se genera para el estado histórico de dos roles; el estado vigente no se toca. Se verifica que los tres roles existan exactamente una vez después de la migración. El archivo sigue siendo manual, exige respaldo y no se ejecutó sobre ninguna base.
+- La implementación PHP y la migración SQL comparten los mismos estados y no usan coincidencias parciales de `CHECK_CLAUSE`; el preparador E2E sigue siendo el flujo operativo que valida también las contraseñas mediante `password_verify()`.
+### 04E.2.V — validación ejecutable adicional (2026-12-03)
+
+- El preparador E2E dejó de cargar `.env` y ya no utiliza `EnvironmentHelper::string()` para credenciales: exige variables del proceso, conserva literalmente las contraseñas, valida host/puerto y construye su propia conexión PDO aislada.
+- La normalización del `CHECK_CLAUSE` conserva el espacio significativo de `Super Admin`, elimina únicamente sintaxis conocida y reconoce solo las expresiones legacy/current. El estado `none` añade el CHECK de tres roles; estados inesperados, roles desconocidos y cuentas duplicadas abortan antes de escribir.
+- La migración SQL exige `DATABASE() = radio_rumbo_e2e`, rechaza roles desconocidos, conserva identificadores y utiliza la misma representación canónica que el preparador.
+- Los configuradores DPAPI validan `SecureString` no vacía, preservan entradas existentes y permiten actualizar Editorial solo con `-ForceUpdate`. La prueba con CLIXML ficticio aprobó preservación y rechazó un archivo con contraseñas de texto plano.
+- Motor real: el servicio Windows `mysql` aparece iniciado, pero `127.0.0.1:3306` no está escuchando; Docker no es accesible desde este contexto. No se ejecutó SQL, migración ni Playwright autenticado. PHPUnit 84/147, PHPStan 0, PHPCS, Composer validate, Vite, sintaxis PHP/PowerShell y `git diff --check` permanecen aprobados.
+- `scripts/run-e2e.ps1` valida ahora el puerto, roles únicos, roles desconocidos, estado activo y `password_verify()` de cada cuenta antes de arrancar Playwright; con `-PrepareUpdate` comprueba Super Admin/Admin antes y los tres roles después.

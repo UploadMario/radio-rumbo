@@ -5,9 +5,19 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Helpers\EnvironmentHelper;
+use App\Models\Role;
+use App\Models\User;
 
 final class SessionService
 {
+    /** @var array{id:int,name:string,email:string,role:string}|null */
+    private ?array $validatedUser = null;
+    private bool $hasValidatedUser = false;
+
+    public function __construct(private ?User $users = null)
+    {
+    }
+
     public function start(): void
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
@@ -38,6 +48,8 @@ final class SessionService
         session_regenerate_id(true);
         $_SESSION['user'] = $user;
         $_SESSION['last_activity'] = time();
+        $this->validatedUser = null;
+        $this->hasValidatedUser = false;
     }
 
     /**
@@ -46,6 +58,11 @@ final class SessionService
     public function user(): ?array
     {
         $this->start();
+        if ($this->hasValidatedUser) {
+            return $this->validatedUser;
+        }
+
+        $this->hasValidatedUser = true;
         $user = $_SESSION['user'] ?? null;
 
         if (!is_array($user)) {
@@ -68,14 +85,27 @@ final class SessionService
             return null;
         }
 
-        $_SESSION['last_activity'] = time();
+        try {
+            $current = $this->userRepository()->findActiveById((int) $user['id']);
+        } catch (\Throwable) {
+            $this->logout();
+            return null;
+        }
 
-        return [
-            'id' => (int) $user['id'],
-            'name' => $user['name'],
-            'email' => $user['email'],
-            'role' => $user['role'],
+        if ($current === null || !in_array($current['role'], Role::allowed(), true)) {
+            $this->logout();
+            return null;
+        }
+
+        $_SESSION['last_activity'] = time();
+        $this->validatedUser = [
+            'id' => $current['id'],
+            'name' => $current['name'],
+            'email' => $current['email'],
+            'role' => $current['role'],
         ];
+
+        return $this->validatedUser;
     }
 
     public function logout(): void
@@ -99,6 +129,9 @@ final class SessionService
         if (session_status() === PHP_SESSION_ACTIVE) {
             session_destroy();
         }
+
+        $this->validatedUser = null;
+        $this->hasValidatedUser = true;
     }
 
     public function flash(string $key, ?string $message = null): ?string
@@ -134,5 +167,10 @@ final class SessionService
     public function timeoutSeconds(): int
     {
         return EnvironmentHelper::int('ADMIN_SESSION_TIMEOUT', 3600, 60);
+    }
+
+    private function userRepository(): User
+    {
+        return $this->users ??= new User();
     }
 }

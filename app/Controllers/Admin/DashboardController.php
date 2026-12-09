@@ -39,49 +39,49 @@ final class DashboardController
         $canBanners = Role::can($user['role'], Role::PERMISSION_BANNERS);
         $canNotices = Role::can($user['role'], Role::PERMISSION_NOTICES);
 
-        try {
-            $counts = $this->newsService()->counts();
-        } catch (Throwable) {
-            $counts = ['total' => 0, 'published' => 0, 'draft' => 0];
-        }
-        if (!$canNews) {
-            $counts = ['total' => 0, 'published' => 0, 'draft' => 0];
-        }
-
-        try {
-            $programCount = $this->programService()->activeCount();
-        } catch (Throwable) {
-            $programCount = 0;
-        }
-        if (!$canPrograms) {
-            $programCount = 0;
+        $counts = ['total' => 0, 'published' => 0, 'draft' => 0];
+        if ($canNews) {
+            try {
+                $counts = $this->newsService()->counts();
+            } catch (Throwable) {
+                $counts = ['total' => 0, 'published' => 0, 'draft' => 0];
+            }
         }
 
-        try {
-            $teamCount = $this->teamService()->activeCount();
-        } catch (Throwable) {
-            $teamCount = 0;
-        }
-        if (!$canTeam) {
-            $teamCount = 0;
-        }
-
-        try {
-            $bannerCount = $this->bannerService()->activeCount();
-        } catch (Throwable) {
-            $bannerCount = 0;
-        }
-        if (!$canBanners) {
-            $bannerCount = 0;
+        $programCount = 0;
+        if ($canPrograms) {
+            try {
+                $programCount = $this->programService()->activeCount();
+            } catch (Throwable) {
+                $programCount = 0;
+            }
         }
 
-        try {
-            $noticeCount = $this->noticeService()->activeCount();
-        } catch (Throwable) {
-            $noticeCount = 0;
+        $teamCount = 0;
+        if ($canTeam) {
+            try {
+                $teamCount = $this->teamService()->activeCount();
+            } catch (Throwable) {
+                $teamCount = 0;
+            }
         }
-        if (!$canNotices) {
-            $noticeCount = 0;
+
+        $bannerCount = 0;
+        if ($canBanners) {
+            try {
+                $bannerCount = $this->bannerService()->activeCount();
+            } catch (Throwable) {
+                $bannerCount = 0;
+            }
+        }
+
+        $noticeCount = 0;
+        if ($canNotices) {
+            try {
+                $noticeCount = $this->noticeService()->activeCount();
+            } catch (Throwable) {
+                $noticeCount = 0;
+            }
         }
 
         View::render('layouts.admin', [
