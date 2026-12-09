@@ -36,7 +36,9 @@ Mantén Radio Rumbo como un monolito PHP MVC server-rendered, seguro, mantenible
 
 ## Git y entrega
 
-- Trabaja directamente sobre el checkout existente sin descartar cambios. No hagas commit, push, rebase ni despliegue salvo solicitud explícita.
+- Trabaja exclusivamente en la rama `main` durante la consolidación del entorno de desarrollo. No crees ramas adicionales ni pull requests en esta etapa.
+- Conserva la identidad Git legítima del propietario; realiza commits selectivos y pushes incrementales únicamente cuando estén autorizados y validados.
+- No hagas despliegues sin autorización explícita.
 - Evita cambios ajenos al alcance y comandos destructivos.
 - Al finalizar informa archivos modificados, validaciones reales, bloqueos y pendientes.
 

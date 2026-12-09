@@ -13,17 +13,67 @@ if (is_file($root . '/.env')) {
 
 $env = static fn (string $key, string $default = ''): string => trim((string) (getenv($key) ?: ($_ENV[$key] ?? $_SERVER[$key] ?? $default)));
 $apply = in_array('--apply', $argv, true);
-$preview = !$apply;
+$localResetApply = in_array('--local-reset-apply', $argv, true);
+$localPreview = in_array('--local-preview', $argv, true);
+$preview = !($apply || $localResetApply);
 $appEnvironment = strtolower($env('APP_ENV'));
 $databaseName = $env('DB_DATABASE');
+
+if (($apply && $localResetApply) || ($localPreview && ($apply || $localResetApply))) {
+    fwrite(STDERR, "Abortado: los modos de seeder no se pueden combinar.\n");
+    exit(1);
+}
+
+if ($localPreview && ($appEnvironment !== 'local' || $databaseName !== 'radio_rumbo')) {
+    fwrite(STDERR, "Abortado: --local-preview exige APP_ENV=local y DB_DATABASE=radio_rumbo.\n");
+    exit(1);
+}
 
 if ($apply && ($appEnvironment !== 'e2e' || $databaseName !== 'radio_rumbo_e2e')) {
     fwrite(STDERR, "Abortado: --apply solo admite APP_ENV=e2e y DB_DATABASE=radio_rumbo_e2e.\n");
     exit(1);
 }
-if (!$apply && !in_array($appEnvironment, ['local', 'e2e'], true)) {
+if ($localResetApply && ($appEnvironment !== 'local' || $databaseName !== 'radio_rumbo')) {
+    fwrite(STDERR, "Abortado: --local-reset-apply exige APP_ENV=local y DB_DATABASE=radio_rumbo.\n");
+    exit(1);
+}
+if (!$apply && !$localResetApply && !in_array($appEnvironment, ['local', 'e2e'], true)) {
     fwrite(STDERR, "Abortado: la vista previa exige APP_ENV=local o APP_ENV=e2e.\n");
     exit(1);
+}
+
+if ($localResetApply) {
+    if ($env('DEMO_SEED_ALLOW_LOCAL_RESET') !== '1') {
+        fwrite(STDERR, "Abortado: se exige DEMO_SEED_ALLOW_LOCAL_RESET=1 para reemplazar contenido local.\n");
+        exit(1);
+    }
+    $host = $env('DB_HOST', '127.0.0.1');
+    $port = $env('DB_PORT', '3306');
+    if (!in_array($host, ['127.0.0.1', 'localhost'], true) || !ctype_digit($port) || (int) $port < 1 || (int) $port > 65535) {
+        fwrite(STDERR, "Abortado: la conexión local debe utilizar un host y puerto locales válidos.\n");
+        exit(1);
+    }
+    $backup = $env('LOCAL_BACKUP_FILE');
+    $backupPath = $backup !== '' ? realpath($backup) : false;
+    if ($backupPath === false || !is_file($backupPath) || (int) filesize($backupPath) <= 0) {
+        fwrite(STDERR, "Abortado: LOCAL_BACKUP_FILE debe ser un respaldo existente y no vacío.\n");
+        exit(1);
+    }
+    if (str_starts_with(strtolower($backupPath), strtolower($root . DIRECTORY_SEPARATOR))) {
+        fwrite(STDERR, "Abortado: el respaldo debe estar fuera del repositorio.\n");
+        exit(1);
+    }
+    $metadataFile = $env('LOCAL_BACKUP_METADATA_FILE', $backupPath . '.meta.json');
+    $metadata = is_file($metadataFile) ? json_decode((string) file_get_contents($metadataFile), true) : null;
+    if (!is_array($metadata)
+        || ($metadata['database'] ?? null) !== 'radio_rumbo'
+        || ($metadata['host'] ?? null) !== $host
+        || (string) ($metadata['port'] ?? '') !== $port
+        || strtolower((string) ($metadata['sha256'] ?? '')) !== strtolower((string) hash_file('sha256', $backupPath))
+    ) {
+        fwrite(STDERR, "Abortado: el metadata o SHA256 no corresponde al respaldo de radio_rumbo.\n");
+        exit(1);
+    }
 }
 
 /** @var list<array{email:string,name:string,role:string,password_hash:string}> $seedUsers */
@@ -242,6 +292,79 @@ if ($preview) {
                 if ($available === [] || $missing !== []) { throw new RuntimeException('Esquema incompatible en ' . $table . '; faltan: ' . implode(', ', $missing) . '.'); }
             }
             echo "Validacion de esquema MySQL: compatible.\n";
+
+            if ($localPreview) {
+                $connection = Database::connection();
+                echo "Analisis local de registros existentes (sin escrituras):\n";
+                foreach (['news' => 'title', 'team_members' => 'name', 'banners' => 'title'] as $table => $column) {
+                    $statement = $connection->prepare("SELECT COUNT(*) FROM {$table} WHERE {$column} LIKE :marker");
+                    $statement->execute(['marker' => '[DEMO]%']);
+                    $total = (int) $connection->query("SELECT COUNT(*) FROM {$table}")->fetchColumn();
+                    echo "  {$table}: " . (int) $statement->fetchColumn() . " demo / {$total} total\n";
+                }
+                $programDemo = $connection->query("SELECT COUNT(*) FROM programs WHERE name LIKE '[DEMO]%'")->fetchColumn();
+                $programTotal = $connection->query('SELECT COUNT(*) FROM programs')->fetchColumn();
+                echo "  programs: {$programDemo} demo / {$programTotal} total\n";
+
+                $conflicts = 0;
+                $programConflict = $connection->prepare(
+                    'SELECT COUNT(*) FROM programs
+                     WHERE slug = :slug AND name NOT LIKE :marker'
+                );
+                foreach ($records['programs'] as $program) {
+                    $programConflict->execute(['slug' => $program['slug'], 'marker' => '[DEMO]%']);
+                    $conflicts += (int) $programConflict->fetchColumn();
+                }
+                $newsConflict = $connection->prepare(
+                    'SELECT COUNT(*) FROM news
+                     WHERE slug = :slug AND title NOT LIKE :marker'
+                );
+                foreach ($records['news'] as $news) {
+                    $newsConflict->execute(['slug' => $news['slug'], 'marker' => '[DEMO]%']);
+                    $conflicts += (int) $newsConflict->fetchColumn();
+                }
+                $teamConflict = $connection->prepare(
+                    'SELECT COUNT(*) FROM team_members
+                     WHERE name = :name AND name NOT LIKE :marker'
+                );
+                foreach ($records['team_members'] as $member) {
+                    $teamConflict->execute(['name' => $member['name'], 'marker' => '[DEMO]%']);
+                    $conflicts += (int) $teamConflict->fetchColumn();
+                }
+                $bannerConflict = $connection->prepare(
+                    'SELECT COUNT(*) FROM banners
+                     WHERE title = :title AND title NOT LIKE :marker'
+                );
+                foreach ($records['banners'] as $banner) {
+                    $bannerConflict->execute(['title' => $banner['title'], 'marker' => '[DEMO]%']);
+                    $conflicts += (int) $bannerConflict->fetchColumn();
+                }
+                echo "  conflictos de identidad: {$conflicts}\n";
+
+                $overlap = $connection->prepare(
+                    'SELECT COUNT(*) FROM programs
+                     WHERE is_active = 1 AND name NOT LIKE :marker
+                       AND day_of_week = :day AND start_time < :end_time AND end_time > :start_time'
+                );
+                $scheduleConflicts = 0;
+                foreach ($records['programs'] as $program) {
+                    if ((int) $program['is_active'] !== 1) {
+                        continue;
+                    }
+                    $overlap->execute([
+                        'marker' => '[DEMO]%', 'day' => $program['day_of_week'],
+                        'start_time' => $program['start_time'], 'end_time' => $program['end_time'],
+                    ]);
+                    $scheduleConflicts += (int) $overlap->fetchColumn();
+                }
+                echo "  solapamientos con programación no demo: {$scheduleConflicts}\n";
+                echo $seedUsers === []
+                    ? "  cuentas externas: no configuradas; no se crearán usuarios.\n"
+                    : "  cuentas externas previstas: " . count($seedUsers) . " (no se modificarán usuarios existentes).\n";
+                echo $conflicts === 0 && $scheduleConflicts === 0
+                    ? "Vista previa local sin conflictos detectados.\n"
+                    : "ADVERTENCIA: revise conflictos antes de preparar una carga local.\n";
+            }
         }
     } catch (Throwable $exception) {
         echo "Validacion de esquema no realizada: " . $exception->getMessage() . "\n";
@@ -253,19 +376,38 @@ if ($preview) {
     exit(0);
 }
 
-if ($env('DEMO_SEED_ALLOW_WRITE') !== '1') {
+if ($apply && $env('DEMO_SEED_ALLOW_WRITE') !== '1') {
     fwrite(STDERR, "Abortado: la aplicación requiere DEMO_SEED_ALLOW_WRITE=1 en la instancia E2E desechable.\n");
     exit(1);
 }
 
 $pdo = Database::connection();
 $database = (string) $pdo->query('SELECT DATABASE()')->fetchColumn();
-if ($database !== 'radio_rumbo_e2e') {
+if ($apply && $database !== 'radio_rumbo_e2e') {
     throw new RuntimeException('Abortado: la conexión no apunta a radio_rumbo_e2e.');
+}
+if ($localResetApply && $database !== 'radio_rumbo') {
+    throw new RuntimeException('Abortado: la conexión no apunta a radio_rumbo.');
 }
 
 $storedMedia = [];
+$oldLocalMedia = [];
 try {
+$mediaService = new \App\Services\MediaImageService();
+if ($localResetApply) {
+    foreach ([
+        ['news', 'image_path', \App\Services\ImagePolicy::news()],
+        ['team_members', 'photo_path', \App\Services\ImagePolicy::team()],
+        ['banners', 'image_path', \App\Services\ImagePolicy::banners()],
+    ] as [$table, $column, $policy]) {
+        $statement = $pdo->query("SELECT `$column` FROM `$table` WHERE `$column` IS NOT NULL AND `$column` <> ''");
+        foreach ($statement->fetchAll(PDO::FETCH_COLUMN) as $reference) {
+            if (is_string($reference) && $reference !== '') {
+                $oldLocalMedia[$reference] = $policy;
+            }
+        }
+    }
+}
 $mediaRootInput = $env('DEMO_SEED_MEDIA_DIR');
 if ($mediaRootInput !== '') {
     $mediaRoot = realpath($mediaRootInput);
@@ -355,6 +497,16 @@ try {
     $inserted = 0;
     $skipped = 0;
     $reconciled = 0;
+    if ($localResetApply) {
+        foreach (['podcasts', 'news', 'programs', 'team_members', 'banners', 'urgent_notices', 'contact_messages'] as $table) {
+            $exists = (int) $pdo->query(
+                'SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = ' . $pdo->quote($table)
+            )->fetchColumn();
+            if ($exists === 1) {
+                $pdo->exec("DELETE FROM `$table`");
+            }
+        }
+    }
     if ($seedUsers !== []) {
         /** @var array<string, int|string> $roleRows */
         $roleRows = $pdo->query('SELECT name, id FROM roles')->fetchAll(PDO::FETCH_KEY_PAIR);
@@ -485,7 +637,14 @@ try {
         echo "Avisos urgentes omitidos: la tabla urgent_notices no existe en la base conectada.\n";
     }
     $pdo->commit();
-    printf("Aplicación completada: %d insertados, %d omitidos.\n", $inserted, $skipped);
+    printf("%s completada: %d insertados, %d omitidos.\n", $localResetApply ? 'Reinicialización local' : 'Aplicación E2E', $inserted, $skipped);
+    if ($localResetApply && $oldLocalMedia !== []) {
+        foreach ($oldLocalMedia as $reference => $policy) {
+            if ($mediaService->removeIfOwned($reference, $policy)) {
+                echo "Recurso multimedia demo eliminado de forma segura.\n";
+            }
+        }
+    }
 } catch (Throwable $exception) {
     if ($pdo->inTransaction()) {
         $pdo->rollBack();
