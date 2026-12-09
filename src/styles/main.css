@@ -1,6 +1,7 @@
 @import "./tokens.css";
 @import "./base.css";
-@import "./legacy-public.css";
+/* Legacy rules remain available below an explicit compatibility layer. */
+@import "./legacy-public.css" layer(legacy);
 @import "./typography.css";
 @import "./layout.css";
 @import "./components/buttons.css";

@@ -1,5 +1,6 @@
 html {
-  color-scheme: light dark;
+  /* The interface intentionally ships one light reading surface. */
+  color-scheme: light;
   overflow-x: clip;
 }
 
