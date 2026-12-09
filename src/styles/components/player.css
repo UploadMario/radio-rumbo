@@ -1,12 +1,23 @@
 .floating-player {
   bottom: max(18px, env(safe-area-inset-bottom));
-  grid-template-columns: minmax(240px, 1fr) minmax(116px, auto) minmax(260px, 0.72fr);
-  width: min(820px, calc(100% - 28px));
-  min-height: calc(var(--player-height) - 12px);
+  grid-template-columns: minmax(0, 1fr) auto auto;
+  width: min(860px, calc(100% - 28px));
+  min-height: 74px;
+  padding: 8px 10px;
+  gap: 10px;
+  border-radius: var(--radius-xl);
+  background:
+    linear-gradient(90deg, rgba(145, 200, 45, 0.16), transparent 18%),
+    linear-gradient(135deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.06)),
+    rgba(9, 17, 12, 0.9);
   transform: translate3d(-50%, 0, 0);
   transition: box-shadow var(--transition-normal), border-color var(--transition-normal), opacity var(--transition-normal);
   contain: layout paint;
   will-change: opacity;
+}
+
+.site-main {
+  padding-bottom: calc(var(--player-height) + 72px);
 }
 
 .floating-player.is-compact {
@@ -22,9 +33,54 @@
 }
 
 .player-logo {
+  width: 48px;
+  height: 36px;
   object-fit: contain;
   background: transparent;
   border: 0;
+}
+
+.player-station {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr);
+  align-items: center;
+  gap: 8px;
+}
+
+.player-copy {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 8px;
+  row-gap: 2px;
+  align-items: center;
+}
+
+.player-copy .player-live-badge {
+  grid-column: 1;
+  grid-row: 1;
+  margin: 0;
+}
+
+.player-copy strong {
+  grid-column: 2;
+  grid-row: 1;
+  min-width: 0;
+}
+
+.player-copy > small:not(.player-next) {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.player-copy .player-next {
+  grid-column: 2;
+  grid-row: 2;
+  margin: 0;
+  text-align: right;
+}
+
+.player-copy strong {
+  letter-spacing: 0.01em;
 }
 
 .player-transmission-link,
@@ -42,6 +98,11 @@
   color: var(--color-white-soft);
   background: rgba(255, 255, 255, 0.09);
   border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: var(--radius-pill);
+}
+
+.player-video-toggle,
+.player-transmission-link {
   border-radius: var(--radius-pill);
 }
 
@@ -155,16 +216,81 @@
 @media (max-width: 620px) {
   .floating-player {
     bottom: max(10px, env(safe-area-inset-bottom));
-    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-columns: minmax(0, 1fr) auto auto;
     width: min(430px, calc(100% - 20px));
+    min-height: 60px;
+    padding: 6px 8px;
+    border-radius: var(--radius-lg);
+  }
+
+  .player-station {
+    min-width: 0;
+    grid-template-columns: 1fr;
+  }
+
+  .player-copy {
+    grid-template-columns: minmax(0, 1fr);
+    row-gap: 1px;
+  }
+
+  .player-copy .player-live-badge,
+  .player-copy strong,
+  .player-copy > small:not(.player-next),
+  .player-copy .player-next {
+    grid-column: 1;
+    grid-row: auto;
+  }
+
+  .player-copy strong,
+  .player-copy small {
+    display: block;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .player-copy small {
+    max-width: 150px;
+    font-size: 0.72rem;
+  }
+
+  .player-live-badge {
+    margin-bottom: 1px;
+    padding: 2px 6px;
+    font-size: 0.64rem;
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .player-center {
+    grid-column: 2;
+  }
+
+  .player-actions {
+    grid-column: 3;
+    display: flex;
+    width: auto;
   }
 
   .volume-control {
-    min-width: 112px;
+    min-width: 38px;
   }
 
   .volume-control input[type="range"] {
-    width: 70px;
+    width: 58px;
+  }
+
+  .player-video-toggle,
+  .player-transmission-link {
+    padding-inline: 6px;
+    font-size: 0.7rem;
+  }
+
+  .player-copy .player-next {
+    display: none;
   }
 
   .mini-live-video {
@@ -178,4 +304,16 @@
 body[data-audio-status="offline"] .floating-player,
 body[data-audio-status="unavailable"] .floating-player {
   border-top-color: rgba(184, 117, 3, 0.8);
+}
+
+@media (max-width: 960px) {
+  .floating-player {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    min-height: 74px;
+  }
+
+  .player-actions {
+    grid-column: 3;
+    justify-content: flex-end;
+  }
 }
