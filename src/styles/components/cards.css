@@ -10,6 +10,15 @@
   transition: border-color var(--transition-normal), box-shadow var(--transition-normal);
 }
 
+.public-banner-card {
+  min-width: 0;
+}
+
+.public-banner-card img,
+.public-banner-card .banner-placeholder {
+  aspect-ratio: 16 / 9;
+}
+
 .news-card:hover,
 .service-card:hover,
 .person-card:hover,

@@ -16,6 +16,10 @@
   max-width: var(--container-md);
 }
 
+.schedule-page-title p {
+  max-width: 58ch;
+}
+
 .schedule-global-actions {
   display: flex;
   flex-wrap: wrap;
@@ -104,7 +108,7 @@
 }
 
 .schedule-timeline article {
-  grid-template-columns: 140px minmax(0, 1fr) auto;
+  grid-template-columns: minmax(118px, 140px) minmax(0, 1fr) auto;
   gap: var(--space-4);
   padding-left: var(--space-4);
   margin: 0;
@@ -112,6 +116,20 @@
   border-bottom: 1px solid rgba(9, 17, 12, 0.08);
   border-radius: 0;
   box-shadow: none;
+}
+
+.schedule-timeline article > div {
+  min-width: 0;
+}
+
+.schedule-timeline article h2 {
+  max-width: 32ch;
+  text-wrap: balance;
+}
+
+.schedule-timeline article p {
+  max-width: 68ch;
+  text-wrap: pretty;
 }
 
 .schedule-timeline article:last-child {
@@ -186,5 +204,9 @@
     justify-content: flex-start;
     width: fit-content;
     padding: 0 var(--space-3);
+  }
+
+  .schedule-global-actions .btn {
+    flex: 1 1 13rem;
   }
 }

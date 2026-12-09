@@ -238,3 +238,18 @@ Se registrarán aquí únicamente ejecuciones realizadas durante esta fase. La r
 - Los cinco commits de contenido y aceptación están publicados en `review/04e4-contenido` (HEAD `0f47bcd`); `origin/main` continúa deliberadamente en `3e9187147098590ad95319a30f218c5b96edb0e7` hasta la revisión independiente.
 - No se generaron capturas persistentes en este contexto: los intentos terminaron antes de iniciar el navegador porque la instancia MariaDB temporal no quedó escuchando (`ERROR 2002 (HY000): Can't connect to MySQL server on '127.0.0.1' (10061)`). No se conservaron archivos de captura vacíos ni se atribuye esta evidencia a una ejecución visual aprobada.
 - `package.json` y `package-lock.json` conservan sin staging la incorporación externa de `gsap`; no forman parte de los commits de esta fase. No se incluyeron secretos, credenciales, bases, logs, reportes Playwright ni temporales.
+
+### 04E.5 — arquitectura frontend y sistema de diseño (2026-12-09)
+
+#### Decisiones aplicadas
+
+- Las hojas heredadas de público y administración se importan dentro de la capa CSS `legacy`; las reglas actuales quedan sin capa y pueden corregir conflictos sin aumentar selectores ni duplicar componentes.
+- `tokens.css` incorpora superficies, textos, líneas y alturas de control semánticas para que el panel administrativo y las vistas públicas compartan la misma escala.
+- Se fija `color-scheme: light`: la interfaz no ofrece un tema oscuro alternativo y los controles nativos no deben cambiar de contraste según el sistema operativo.
+- Motion permanece como única librería de animación en uso. Se corrigieron dos animaciones de entrada que tenían una opacidad sin cambio (`[1, 1]`); GSAP continúa sin adoptarse y sus cambios externos en `package.json`/`package-lock.json` quedan preservados fuera de esta unidad hasta una decisión específica.
+- Programación usa columnas intrínsecas, límites de lectura y botones que se expanden solo en móvil; la información y los enlaces existentes no cambian.
+
+#### Evidencia y validación
+
+- Se inspeccionaron los consumidores PHP/CSS/JS antes de editar; no se modificaron rutas, datos, autenticación ni proveedores.
+- Pendiente de ejecutar en esta sesión: build Vite, regresión pública y capturas comparables de Programación y panel administrativo. 04E.5 no se considerará cerrada hasta revisar esas evidencias.

@@ -5,8 +5,8 @@
 }
 
 .admin-shell-body {
-  color: #1c271f;
-  background: #eef2ec;
+  color: var(--color-text-strong);
+  background: var(--color-admin-bg);
 }
 
 .admin-shell {
@@ -16,7 +16,7 @@
 .admin-sidebar {
   z-index: 20;
   padding: 24px 16px;
-  background: #0b1710;
+  background: var(--color-admin-sidebar);
   border-right: 1px solid rgba(255, 255, 255, .09);
 }
 
@@ -67,7 +67,7 @@
 .admin-main {
   min-width: 0;
   padding: clamp(20px, 3vw, 42px);
-  background: #eef2ec;
+  background: var(--color-admin-bg);
 }
 
 .admin-topbar {
@@ -86,7 +86,7 @@
 
 .dashboard-header > div:first-child > span,
 .panel-kicker {
-  color: #5a6b5e;
+  color: var(--color-text-subtle);
   font-size: .76rem;
   font-weight: 800;
   letter-spacing: .08em;
@@ -132,7 +132,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 13px 0;
-  border-bottom: 1px solid #dfe6df;
+  border-bottom: 1px solid var(--color-admin-line);
 }
 
 .dashboard-list div:last-child {
@@ -145,7 +145,7 @@
 
 .dashboard-list dd {
   margin: 0;
-  color: #17271b;
+  color: var(--color-text-strong);
   font-size: 1.25rem;
   font-weight: 800;
 }
@@ -165,7 +165,7 @@
   gap: 5px;
   min-width: 0;
   padding: 15px;
-  color: #1b2a20;
+  color: var(--color-text-strong);
   text-decoration: none;
   background: #f5f8f4;
   border: 1px solid #d9e3d9;
@@ -205,7 +205,7 @@
 
 .admin-panel h2 {
   margin-top: 0;
-  color: #1a281d;
+  color: var(--color-text-strong);
   font-size: 1.15rem;
 }
 
@@ -214,7 +214,7 @@
 }
 
 .admin-stats strong {
-  color: #142319;
+  color: var(--color-text-strong);
 }
 
 .admin-notice,
@@ -234,14 +234,14 @@ table {
 }
 
 th {
-  color: #435548;
+  color: var(--color-text-subtle);
   font-weight: 700;
   letter-spacing: .025em;
   text-transform: uppercase;
 }
 
 td {
-  color: #253329;
+  color: var(--color-text-strong);
   vertical-align: middle;
 }
 
@@ -262,7 +262,7 @@ td {
 .admin-form select,
 .login-card input,
 .password-field input {
-  min-height: 44px;
+  min-height: var(--control-height);
   color: #17221a;
   background: #fff;
   border: 1px solid #aebbb0;
