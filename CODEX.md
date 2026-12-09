@@ -46,6 +46,32 @@ php -S localhost:8000 -t public
 
 Extensiones PHP recomendadas: `pdo_mysql`, `mbstring`, `dom`, `xml`, `xmlwriter`, `SimpleXML` e `iconv`.
 
+## Fase 2.1
+
+- Programacion: rutas publicas `/programacion/` y admin `/admin/programs/`.
+- Equipo: rutas publicas `/equipo/` y admin `/admin/team/`.
+- Contacto/publicidad: formulario publico `/publicidad-contacto/` y admin `/admin/messages/`.
+- Todos los formularios administrativos usan CSRF; contacto publico usa CSRF y honeypot.
+- No hay envio de correos, uploads reales, podcasts funcionales, ranking, banners avanzados ni roles nuevos.
+- Para bases existentes revisar y aplicar `database/migrations/2026_08_04_phase_2_1_programs_team_messages.sql`.
+
+## Fase 2.2
+
+- Configuracion: `/admin/settings/`, editable solo por `Super Admin`.
+- Banners: `/admin/banners/`, `/admin/banners/create/`, `/admin/banners/edit/?id=ID`.
+- Avisos urgentes: `/admin/urgent-notices/`, `/admin/urgent-notices/create/`, `/admin/urgent-notices/edit/?id=ID`.
+- Banners y avisos usan estados `draft`, `active`, `inactive`, `archived` y fechas opcionales.
+- No implementar uploads reales; `image_path` debe ser placeholder, ruta manual o URL HTTPS.
+- `.env` permanece como fallback de configuracion.
+
+## Fase 2.6
+
+- Pulido visual y de mensajes para presentacion ejecutiva.
+- Mantener los modulos funcionales actuales sin agregar funcionalidades grandes.
+- Usar lenguaje publico profesional: `Contenido pendiente de confirmacion`, `Disponible para carga administrativa` y `Listo para completar con informacion oficial`.
+- El dashboard debe explicar modulos implementados, estado de presentacion y pendientes antes del despliegue final.
+- Los modulos pendientes deben mostrarse como `Proxima fase`, `Planificado` o `No incluido en esta version de presentacion`.
+
 ## Reglas de carpetas
 
 - No colocar logica de negocio dentro de `public/`.

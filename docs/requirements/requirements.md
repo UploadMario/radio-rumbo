@@ -98,3 +98,34 @@
 - Gestion avanzada de usuarios
 - Banners
 - Avisos urgentes
+
+## Alcance Fase 2.1
+
+- CRUD administrativo de programacion en `/admin/programs/`.
+- Programacion publica dinamica en `/programacion/`.
+- CRUD administrativo de equipo en `/admin/team/`, sin uploads reales.
+- Equipo publico dinamico en `/equipo/`.
+- Formulario de publicidad/contacto con CSRF, validacion y honeypot en `/publicidad-contacto/`.
+- Bandeja de mensajes en `/admin/messages/` para revisar, marcar como leido y archivar.
+- Dashboard con conteos reales basicos.
+- No se implementan correos salientes, podcasts funcionales, ranking, banners avanzados, avisos urgentes ni nuevos roles.
+
+## Alcance Fase 2.2
+
+- Configuracion editable desde `/admin/settings/` usando tabla `settings`.
+- `Super Admin` puede modificar configuracion critica; `Admin` solo puede verla.
+- CRUD basico de banners en `/admin/banners/`.
+- Home muestra banners activos vigentes sin romper si no existen.
+- CRUD de avisos urgentes en `/admin/urgent-notices/`.
+- Home y En Vivo pueden mostrar avisos activos mediante franja superior global.
+- No hay uploads reales: `image_path` usa ruta manual, placeholder o URL HTTPS.
+- Podcasts, ranking, usuarios avanzados, estadisticas y correos salientes siguen pendientes.
+
+## Alcance Fase 2.6
+
+- Pulir GUI/UX global para presentacion ejecutiva.
+- Priorizar Home, En Vivo, Noticias, Programacion, Equipo y Publicidad/Contacto.
+- Agregar mensajes profesionales para contenido pendiente de confirmacion oficial.
+- Mejorar dashboard con estado de presentacion, modulos implementados y pendientes antes del despliegue final.
+- Reducir protagonismo de modulos planificados: Podcasts, Ranking Top 20, Estadisticas avanzadas, Usuarios avanzados y Uploads.
+- No implementar uploads, correos salientes, ranking, podcasts funcionales, estadisticas avanzadas ni roles nuevos.
