@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Helpers\EnvironmentHelper;
 use Throwable;
 
 final class LoggerService
@@ -53,7 +54,7 @@ final class LoggerService
      */
     private function write(string $level, string $message, array $context): void
     {
-        $file = $this->logFile ?? dirname(__DIR__, 2) . '/storage/logs/app.log';
+        $file = $this->logFile ?? EnvironmentHelper::storagePath('logs') . '/app.log';
         $directory = dirname($file);
 
         try {

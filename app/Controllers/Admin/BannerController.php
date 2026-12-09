@@ -8,6 +8,7 @@ use App\Core\View;
 use App\Helpers\SecurityHelper;
 use App\Services\AuditLogService;
 use App\Services\BannerService;
+use App\Services\BannerImageService;
 use App\Services\SessionService;
 use Throwable;
 
@@ -16,7 +17,8 @@ final class BannerController
     public function __construct(
         private ?SessionService $session = null,
         private ?BannerService $banners = null,
-        private ?AuditLogService $audit = null
+        private ?AuditLogService $audit = null,
+        private ?BannerImageService $images = null
     ) {
     }
 
@@ -58,6 +60,9 @@ final class BannerController
     {
         $user = $this->requireUser();
         $errors = $this->csrfErrors($input);
+        if ($errors === []) {
+            $input = $this->withUploadedImage($input, $errors);
+        }
         if ($errors === []) {
             try {
                 $result = $this->bannerService()->create($input);
@@ -105,6 +110,9 @@ final class BannerController
         $user = $this->requireUser();
         $this->findOrRedirect($id);
         $errors = $this->csrfErrors($input);
+        if ($errors === []) {
+            $input = $this->withUploadedImage($input, $errors);
+        }
         if ($errors === []) {
             try {
                 $result = $this->bannerService()->update($id, $input);
@@ -259,6 +267,34 @@ final class BannerController
         }
 
         return $this->banners;
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     * @param array<string, string> $errors
+     * @return array<string, mixed>
+     */
+    private function withUploadedImage(array $input, array &$errors): array
+    {
+        $upload = $input['_image_upload'] ?? null;
+        unset($input['_image_upload']);
+        if (!is_array($upload) || (int) ($upload['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+            return $input;
+        }
+        try {
+            $input['image_path'] = $this->imageService()->store($upload);
+        } catch (Throwable $exception) {
+            $errors['image'] = $exception->getMessage();
+        }
+        return $input;
+    }
+
+    private function imageService(): BannerImageService
+    {
+        if (!$this->images instanceof BannerImageService) {
+            $this->images = new BannerImageService();
+        }
+        return $this->images;
     }
 
     private function audit(): AuditLogService

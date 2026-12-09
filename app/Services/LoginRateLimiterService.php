@@ -102,7 +102,7 @@ final class LoginRateLimiterService
 
     private function filePath(string $identifier, ?string $ip): string
     {
-        $root = $this->storagePath ?? dirname(__DIR__, 2) . '/storage/rate-limit';
+        $root = $this->storagePath ?? EnvironmentHelper::storagePath('rate-limit');
         $safeIp = $ip !== null && filter_var($ip, FILTER_VALIDATE_IP) ? $ip : $this->clientIp();
         $key = hash('sha256', strtolower(trim($identifier)) . '|' . $safeIp);
 

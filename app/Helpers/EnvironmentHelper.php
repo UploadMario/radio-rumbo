@@ -46,13 +46,40 @@ final class EnvironmentHelper
         date_default_timezone_set(self::timezone());
     }
 
+    public static function isE2e(): bool
+    {
+        return strtolower(self::string('APP_ENV', 'local')) === 'e2e';
+    }
+
+    public static function storagePath(string $area): string
+    {
+        $root = dirname(__DIR__, 2) . '/storage';
+        if (self::isE2e()) {
+            $root .= '/e2e';
+        }
+
+        return $root . '/' . trim($area, '/');
+    }
+
+    public static function bannerUploadPath(): string
+    {
+        $relative = self::isE2e() ? '/uploads/e2e/banners/' : '/uploads/banners/';
+
+        return dirname(__DIR__, 2) . '/public' . rtrim($relative, '/');
+    }
+
+    public static function bannerUploadUrl(): string
+    {
+        return self::isE2e() ? '/uploads/e2e/banners/' : '/uploads/banners/';
+    }
+
     public static function configureSessionStorage(): void
     {
         if (session_status() === PHP_SESSION_ACTIVE) {
             return;
         }
 
-        $path = dirname(__DIR__, 2) . '/storage/sessions';
+        $path = self::storagePath('sessions');
         if (!is_dir($path)) {
             @mkdir($path, 0775, true);
         }

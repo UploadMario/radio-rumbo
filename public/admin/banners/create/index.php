@@ -10,7 +10,7 @@ $rootPath = rr_bootstrap();
 $controller = new BannerController();
 
 if (($_SERVER['REQUEST_METHOD'] ?? 'GET') === 'POST') {
-    $controller->store(rr_default_content($rootPath), $_POST);
+    $controller->store(rr_default_content($rootPath), array_merge($_POST, ['_image_upload' => $_FILES['image'] ?? null]));
     return;
 }
 

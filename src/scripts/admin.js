@@ -1,6 +1,45 @@
 import '../styles/admin.css';
 import './navigation.js';
 
+const bannerInput = document.querySelector('[data-banner-image]');
+
+if (bannerInput instanceof HTMLInputElement) {
+  Promise.all([
+    import('filepond'),
+    import('filepond-plugin-file-validate-type'),
+    import('filepond-plugin-file-validate-size'),
+    import('filepond-plugin-image-preview'),
+    import('filepond/dist/filepond.min.css'),
+    import('filepond-plugin-image-preview/dist/filepond-plugin-image-preview.css'),
+  ]).then(([filePond, validateType, validateSize, imagePreview]) => {
+    const FilePond = filePond.default || filePond;
+    FilePond.registerPlugin(
+      validateType.default,
+      validateSize.default,
+      imagePreview.default,
+    );
+    FilePond.create(bannerInput, {
+      allowProcess: false,
+      allowMultiple: false,
+      storeAsFile: true,
+      credits: false,
+      acceptedFileTypes: ['image/jpeg', 'image/png', 'image/webp'],
+      maxFileSize: '5MB',
+      labelIdle: 'Arrastra una imagen o <span class="filepond--label-action">selecciónala</span>',
+      labelFileTypeNotAllowed: 'Formato no permitido. Usa JPG, PNG o WebP.',
+      fileValidateTypeLabelExpectedTypes: 'JPG, PNG o WebP',
+      labelMaxFileSizeExceeded: 'La imagen supera el tamaño máximo.',
+      labelMaxFileSize: 'El máximo permitido es 5 MB.',
+      labelTapToCancel: 'pulsa para cancelar',
+      labelTapToUndo: 'pulsa para deshacer',
+      labelButtonRemoveItem: 'Eliminar imagen',
+      labelButtonAbortItemLoad: 'Cancelar carga',
+      styleButtonRemoveItemPosition: 'button',
+      ariaLabel: 'Seleccionar imagen del banner',
+    });
+  });
+}
+
 const adminNavToggle = document.querySelector('[data-admin-nav-toggle]');
 const adminSidebar = document.querySelector('.admin-sidebar');
 
