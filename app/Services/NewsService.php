@@ -34,6 +34,12 @@ final class NewsService
         return $this->repository()->published();
     }
 
+    /** @return list<array<string, mixed>> */
+    public function publishedDemo(): array
+    {
+        return $this->repository()->publishedDemo();
+    }
+
     /**
      * @return array<string, mixed>|null
      */

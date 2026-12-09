@@ -65,6 +65,13 @@ final class EnvironmentHelper
         return strtolower(self::string('APP_ENV', 'local')) === 'e2e';
     }
 
+    public static function isEditorialPreviewEnabled(): bool
+    {
+        return self::isE2e()
+            && self::string('DEMO_EDITORIAL_PREVIEW') === '1'
+            && self::string('DB_DATABASE') === 'radio_rumbo_e2e';
+    }
+
     public static function storagePath(string $area): string
     {
         $root = dirname(__DIR__, 2) . '/storage';

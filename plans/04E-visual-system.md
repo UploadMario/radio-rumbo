@@ -193,3 +193,48 @@ Se registrarán aquí únicamente ejecuciones realizadas durante esta fase. La r
 - FilePond se carga solo cuando existe un campo multimedia; banners, Equipo y Noticias conservan el envío `multipart/form-data` y la alternativa nativa si JavaScript no está disponible. Las vistas muestran la imagen actual cuando existe y permiten retirar la portada editorial explícitamente.
 - Validación de esta unidad: PHPUnit **89 pruebas / 161 aserciones**, PHPStan nivel 6 sin errores, PHPCS aprobado, Vite compilado y `git diff --check` aprobado. La migración real se ejecutó dos veces en MariaDB 10.4.32 temporal y devolvió `image_path`/`image_alt` sin duplicar columnas. Playwright completo ejecutó **126/126** y banners **21/21** en mobile, tablet y desktop; el directorio E2E conservó sus 18 archivos previos.
 - Pendiente: ejecutar la migración sobre una instancia institucional respaldada y verificar GD/WebP del plan DonWeb antes de habilitar nuevas imágenes en producción. No se instaló Intervention Image porque no aporta una ventaja comprobada frente a GD disponible y añadiría requisitos de extensión/dependencias.
+
+### 04E.3 — cierre técnico focalizado (2026-12-04)
+
+- Las imágenes editoriales de Noticias dejaron de almacenarse bajo el document root. `EnvironmentHelper` usa `storage[/e2e]/media/news` y persiste referencias opacas `private://news/<nombre-generado>`; Banners y Equipo conservan sus rutas públicas aisladas.
+- `public/admin/news/media/` exige sesión y `news.manage`, recupera la referencia desde `news`, valida nombre generado, `realpath`, MIME de imagen permitido y sirve con `private` cache y `nosniff`. Visitantes y Admin no pueden leer portadas editoriales; Editorial y Super Admin sí.
+- `NewsService` ya no acepta `image_path` arbitrario desde POST. `image_alt` se valida en servidor con el límite de 180 caracteres y los formularios conservan la portada actual si una validación falla. `TeamMemberValidator` restringe referencias manuales a recursos locales de imagen compatibles, preservando rutas históricas legítimas.
+- `MediaImageService` es compatible con PHP 8.1 (propiedades `readonly` individuales), separa límites de entrada de objetivos de salida (Equipo 512 px, Noticias 1280 px, Banners 1920 px), valida el archivo codificado después de escribir, conserva transparencia y transforma orientaciones EXIF reflejadas cuando GD lo permite. `importLocal()` reutiliza el mismo pipeline exclusivamente para fixtures confiables; el flujo HTTP sigue exigiendo `is_uploaded_file()`.
+- Las utilidades de limpieza E2E aceptan el nuevo esquema privado, eliminan solo nombres generados dentro de `storage/e2e/media/news` y no borran archivos aún referenciados por otra noticia.
+- Validación local de esta corrección: PHPUnit **94 pruebas / 183 aserciones**, PHPStan nivel 6 **0 errores**, PHPCS aprobado, `composer validate --strict`, Vite y `git diff --check` aprobados. La suite Playwright de esta unidad aún requiere el entorno E2E autenticado del propietario; no se atribuye un resultado no ejecutado a Codex.
+
+### 04E.4 — seeder integral y contenido representativo (2026-12-04)
+
+- `database/seed-demo.php` conserva vista previa, transacción e idempotencia, pero `--apply` queda cerrado a `APP_ENV=e2e`, `DB_DATABASE=radio_rumbo_e2e` y `DEMO_SEED_ALLOW_WRITE=1`; nunca acepta `radio_rumbo` ni producción.
+- La vista previa calcula 57 franjas que cubren los siete días (24 horas por día, 0 huecos y 0 solapamientos), 12 noticias, 8 integrantes, 8 banners y 3 avisos. Si el esquema real no coincide, devuelve código distinto de cero y no anuncia compatibilidad.
+- Los campos multimedia de Noticias, Equipo y Banners se validan contra `information_schema`. La base local `radio_rumbo` observada en esta sesión todavía carece de `news.image_path` e `image_alt`; el dry-run se detuvo sin escribir. La migración aditiva existente sigue siendo una acción separada que requiere revisión y respaldo.
+- La importación opcional de `DEMO_SEED_MEDIA_DIR` usa `MediaImageService::importLocal()` y solo selecciona archivos externos bajo 5 MB, 4000 px y 8 Mpx; no copia originales al repositorio. Las cinco cuentas demo se aceptan únicamente mediante un JSON externo con hashes ya generados (1 Super Admin, 2 Admin y 2 Editorial); las cuentas existentes nunca se sobrescriben.
+- Verificación real en MariaDB temporal descartable: aplicación inicial **88 registros**, segunda ejecución **0 insertados / 88 omitidos**, y conteos 57/12/8/8/3. Con fixtures externos se validó además 1 portada privada, 4 avatares y 2 banners procesados por el servicio; los seis archivos generados fueron retirados explícitamente y los 18 archivos E2E históricos permanecieron intactos. No se tocó `radio_rumbo`, producción ni credenciales.
+- Pendientes antes de aceptar 04E.4: ejecutar la ruta autenticada de portadas privadas en Playwright, validar el JSON externo de usuarios en el entorno del propietario y confirmar licencias de los recursos de referencia antes de publicar cualquier imagen fuera de E2E.
+
+### 04E.4 — correcciones de aceptación de contenido (2026-12-06)
+
+- Corregida la resolución de roles del seeder: `FETCH_KEY_PAIR` ahora construye el mapa `nombre → id`, que coincide con el contrato usado al aprovisionar usuarios externos.
+- La reconciliación de registros demo conserva slugs y órdenes estables, actualiza únicamente filas marcadas como `[DEMO]` y evita duplicados al sustituir títulos genéricos por noticias, perfiles y promociones diferenciadas.
+- La parrilla conserva 24 horas por día y diferencia sábado y domingo con nombres editoriales propios. El cálculo de cobertura suma huecos internos y el tramo final, además de contar solapamientos.
+- La vista previa editorial quedó implementada solo para `APP_ENV=e2e`, `DB_DATABASE=radio_rumbo_e2e` y `DEMO_EDITORIAL_PREVIEW=1`. Consulta únicamente noticias demo publicadas y vigentes; no expone imágenes privadas ni habilita contenido editorial en producción.
+- Se añadieron pruebas unitarias de la condición fail-closed de la vista previa. Validación actual: PHPUnit **96 pruebas / 185 aserciones**, PHPStan nivel 6 sin errores, PHPCS aprobado, Composer validate, Vite, sintaxis PHP y `git diff --check` aprobados.
+- La aceptación funcional completa con MariaDB temporal no pudo cerrarse en este contexto: el lanzador de la instancia efímera queda retenido durante el arranque de `mysql_install_db.exe`/PowerShell y requiere ejecución desde el PowerShell local del propietario. No se accedió a `radio_rumbo`, no se escribieron credenciales y los directorios temporales fueron eliminados.
+- `package.json` y `package-lock.json` presentan una modificación externa no relacionada (`gsap`) detectada después de la compilación; se conservan pendientes y no se mezclan con este lote.
+
+### 04E.4 — aceptación aislada desbloqueada (2026-12-06)
+
+- El bloqueo de MariaDB no era de permisos ni del motor: el cliente de XAMPP interpretaba `-h127.0.0.1` como host `127`. El procedimiento temporal ahora usa `--host=127.0.0.1 --port=<puerto> --user=root` y `--connect-timeout=1` para evitar esperas indefinidas.
+- En una instancia MariaDB 10.4.32 descartable se cargaron `schema.sql` y `seed.sql`, se ejecutó el seeder dos veces y se verificó `SELECT DATABASE() = radio_rumbo_e2e`.
+- Resultado de cuentas: **5 usuarios**, `Super Admin=1`, `Admin=2`, `Editorial=2`, todos activos y **5/5 `password_verify()` coincidentes**. No se imprimieron contraseñas ni hashes.
+- Resultado de contenido: **12 noticias, 8 integrantes, 8 banners, 3 avisos y 0 mensajes**. Primera ejecución: **93 insertados**; segunda ejecución: **0 insertados / 93 omitidos**.
+- La validación sobre registros persistidos encontró **56 programas activos**, **10080 minutos**, **0 huecos** y **0 solapamientos**, con sábado y domingo presentes. Se corrigió además el límite `23:59:59` para que el último bloque sea actual a las 23:59.
+- PHPUnit actual: **97 pruebas / 187 aserciones**, PHPStan 0 y PHPCS aprobado. La regresión Playwright autenticada y las capturas no se ejecutaron en este contexto; requieren el lanzador E2E con servidor PHP y credenciales aisladas.
+
+### 04E.4 — regresión integral y revisión de publicación (2026-12-06)
+
+- La regresión pública actual ejecutó **45/45** pruebas aprobadas. La regresión Playwright autenticada completa ejecutó **132/132** pruebas aprobadas en móvil, tablet y escritorio, utilizando exclusivamente la instancia E2E descartable y las cinco cuentas demo verificadas; el primer intento parcial se detuvo por un correo Editorial ficticio incorrecto y no se contabiliza como fallo del producto.
+- Las validaciones PHP posteriores quedaron en **97 pruebas / 187 aserciones**, PHPStan nivel 6 sin errores, PHPCS aprobado, `composer validate --strict`, Vite y `git diff --check` correctos.
+- Los cinco commits de contenido y aceptación están publicados en `review/04e4-contenido` (HEAD `0f47bcd`); `origin/main` continúa deliberadamente en `3e9187147098590ad95319a30f218c5b96edb0e7` hasta la revisión independiente.
+- No se generaron capturas persistentes en este contexto: los intentos terminaron antes de iniciar el navegador porque la instancia MariaDB temporal no quedó escuchando (`ERROR 2002 (HY000): Can't connect to MySQL server on '127.0.0.1' (10061)`). No se conservaron archivos de captura vacíos ni se atribuye esta evidencia a una ejecución visual aprobada.
+- `package.json` y `package-lock.json` conservan sin staging la incorporación externa de `gsap`; no forman parte de los commits de esta fase. No se incluyeron secretos, credenciales, bases, logs, reportes Playwright ni temporales.
