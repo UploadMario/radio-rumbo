@@ -13,15 +13,15 @@ $fields = [
     'Identidad de la radio' => [
         'RADIO_NAME' => 'Nombre de la radio',
         'RADIO_TAGLINE' => 'Lema',
-        'RADIO_LOCATION' => 'Ubicacion',
+        'RADIO_LOCATION' => 'Ubicación',
     ],
-    'Transmision en vivo' => [
+    'Transmisión en vivo' => [
         'stream_audio_url' => 'URL de audio en vivo',
         'live_video_widget_url' => 'URL de video en vivo',
     ],
     'Redes y Facebook' => [
         'facebook_page_url' => 'URL de Facebook',
-        'facebook_page_id' => 'ID de pagina Facebook',
+        'facebook_page_id' => 'ID de página Facebook',
         'facebook_page_plugin_url' => 'URL plugin de Facebook',
     ],
     'Contacto' => [
@@ -30,17 +30,20 @@ $fields = [
         'RADIO_EMAIL' => 'Correo institucional',
     ],
 ];
+$adminHeader = [
+    'eyebrow' => 'Sistema',
+    'title' => 'Configuración general',
+    'description' => 'Actualiza la identidad y los canales públicos que utiliza la emisora.',
+    'actions' => [['href' => '/admin/dashboard/', 'label' => 'Volver al panel']],
+];
 ?>
-<header class="admin-topbar">
-    <div><span>Configuracion editable</span><h1>Configuracion general</h1></div>
-    <div class="admin-profile"><a href="/admin/dashboard/">Dashboard</a></div>
-</header>
+<?php require dirname(__DIR__, 2) . '/partials/admin-page-header.php'; ?>
 <?php if ($flashSuccess !== null): ?><div class="admin-notice"><?= $e($flashSuccess) ?></div><?php endif; ?>
 <?php if ($error !== null): ?><div class="admin-error"><?= $e($error) ?></div><?php endif; ?>
 <?php if (isset($errors['_form'])): ?><div class="admin-error"><?= $e((string) $errors['_form']) ?></div><?php endif; ?>
 <section class="admin-panel">
-    <p>.env sigue funcionando como fallback. Los cambios guardados aqui afectan la web publica.</p>
-    <?php if (!$canEdit): ?><p><strong>Vista de solo lectura:</strong> solo Super Admin puede modificar configuraciones criticas.</p><?php endif; ?>
+    <p class="admin-muted">La configuración del entorno sigue funcionando como fallback. Los cambios guardados aquí afectan la web pública.</p>
+    <?php if (!$canEdit): ?><p class="admin-notice"><strong>Vista de solo lectura:</strong> solo Super Admin puede modificar configuraciones críticas.</p><?php endif; ?>
     <form class="admin-form" action="/admin/settings/" method="post">
         <input type="hidden" name="_csrf_token" value="<?= $e(SecurityHelper::csrfToken()) ?>">
         <?php foreach ($fields as $section => $sectionFields): ?>
@@ -57,6 +60,6 @@ $fields = [
             <textarea name="RADIO_ABOUT" rows="4" <?= !$canEdit ? 'readonly' : '' ?>><?= $e((string) ($values['RADIO_ABOUT'] ?? '')) ?></textarea>
             <?php if (isset($errors['RADIO_ABOUT'])): ?><small><?= $e((string) $errors['RADIO_ABOUT']) ?></small><?php endif; ?>
         </label>
-        <button class="btn btn-primary" type="submit" <?= !$canEdit ? 'disabled' : '' ?>>Guardar configuracion</button>
+        <div class="form-actions"><button class="btn btn-primary" type="submit" <?= !$canEdit ? 'disabled' : '' ?>>Guardar configuración</button><a class="btn btn-soft admin-soft" href="/admin/dashboard/">Cancelar</a></div>
     </form>
 </section>

@@ -72,7 +72,7 @@ test.describe('ciclo editorial E2E', () => {
     await page.locator('textarea[name="body"]').fill('Contenido de prueba aislada.');
     await page.locator('select[name="status"]').selectOption('draft');
     fixtures.push({ id: 0, titles: [draftTitle, publishedTitle] });
-    await page.locator('button[type="submit"]').click();
+    await page.locator('form.admin-form button[type="submit"]').click();
     await expect(page).toHaveURL(/\/admin\/news\/?$/);
 
     let row = page.locator('tr', { hasText: draftTitle });
@@ -89,10 +89,10 @@ test.describe('ciclo editorial E2E', () => {
     await expect(page.locator('input[name="title"]')).toHaveValue(draftTitle);
     await page.locator('input[name="title"]').fill(publishedTitle);
     await page.locator('select[name="status"]').selectOption('published');
-    await page.locator('button[type="submit"]').click();
+    await page.locator('form.admin-form button[type="submit"]').click();
     await expect(page).toHaveURL(/\/admin\/news\/?$/);
     row = page.locator('tr', { hasText: publishedTitle });
-    await expect(row).toContainText('published');
+    await expect(row).toContainText('Publicada');
     expect(readState(publishedTitle).status).toBe('published');
 
     await page.goto('/noticias/');
@@ -102,7 +102,7 @@ test.describe('ciclo editorial E2E', () => {
     row = page.locator('tr', { hasText: publishedTitle });
     await row.locator('form[action="/admin/news/"] input[name="_action"][value="archive"]').evaluate((input) => input.form.submit());
     await expect(page).toHaveURL(/\/admin\/news\/?$/);
-    await expect(page.locator('tr', { hasText: publishedTitle })).toContainText('archived');
+    await expect(page.locator('tr', { hasText: publishedTitle })).toContainText('Archivada');
     expect(readState(publishedTitle).status).toBe('archived');
   });
 
@@ -117,7 +117,7 @@ test.describe('ciclo editorial E2E', () => {
       const getResponse = await page.goto('/admin/news/create/');
       expect(getResponse?.status()).toBe(403);
       await page.goto('/admin/programs/create/');
-      const token = await page.locator('input[name="_csrf_token"]').inputValue();
+      const token = await page.locator('#contenido input[name="_csrf_token"]').inputValue();
       const before = runJsonHelper(authFixtureHelper, { action: 'read', kind: 'news', label, id });
       const postResponse = await page.request.post('/admin/news/', {
         form: { _csrf_token: token, _action: 'archive', id: String(id) },
@@ -141,7 +141,7 @@ test.describe('ciclo editorial E2E', () => {
     await page.locator('textarea[name="body"]').fill('Contenido multimedia aislado.');
     await page.locator('input[name="image_alt"]').fill('Imagen de prueba editorial');
     await page.locator('input[name="image"]').setInputFiles(imageFixture);
-    await page.locator('button[type="submit"]').click();
+    await page.locator('form.admin-form button[type="submit"]').click();
     await expect(page).toHaveURL(/\/admin\/news\/?$/);
     const row = page.locator('tr', { hasText: title });
     await expect(row).toBeVisible();

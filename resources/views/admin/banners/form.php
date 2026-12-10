@@ -9,8 +9,14 @@ $errors = is_array($errors ?? null) ? $errors : [];
 $old = is_array($old ?? null) ? $old : [];
 $action = is_string($action ?? null) ? $action : '/admin/banners/create/';
 $heading = is_string($heading ?? null) ? $heading : 'Banner';
+$adminHeader = [
+    'eyebrow' => 'Comunicación comercial',
+    'title' => $heading,
+    'description' => 'Configura imagen, ubicación, enlace y vigencia de la promoción.',
+    'actions' => [['href' => '/admin/banners/', 'label' => 'Volver a banners']],
+];
 ?>
-<header class="admin-topbar"><div><span>Banners</span><h1><?= $e($heading) ?></h1></div><div class="admin-profile"><a href="/admin/banners/">Volver</a></div></header>
+<?php require dirname(__DIR__, 2) . '/partials/admin-page-header.php'; ?>
 <section class="admin-panel">
     <?php if (isset($errors['_form'])): ?><div class="admin-error"><?= $e((string) $errors['_form']) ?></div><?php endif; ?>
     <form class="admin-form" action="<?= $e($action) ?>" method="post" enctype="multipart/form-data">
@@ -25,6 +31,6 @@ $heading = is_string($heading ?? null) ? $heading : 'Banner';
         <label>Inicio<input type="datetime-local" name="start_at" value="<?= $e(str_replace(' ', 'T', (string) ($old['start_at'] ?? ''))) ?>"></label>
         <label>Fin<input type="datetime-local" name="end_at" value="<?= $e(str_replace(' ', 'T', (string) ($old['end_at'] ?? ''))) ?>"><?php if (isset($errors['end_at'])): ?><small><?= $e((string) $errors['end_at']) ?></small><?php endif; ?></label>
         <label>Orden<input type="number" min="0" name="display_order" value="<?= $e((string) ($old['display_order'] ?? '0')) ?>"></label>
-        <button class="btn btn-primary" type="submit">Guardar banner</button>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Guardar banner</button><a class="btn btn-soft admin-soft" href="/admin/banners/">Cancelar</a></div>
     </form>
 </section>

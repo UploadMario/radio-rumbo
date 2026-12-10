@@ -9,16 +9,14 @@ $old = is_array($old ?? null) ? $old : [];
 $action = is_string($action ?? null) ? $action : '/admin/news/create/';
 $heading = is_string($heading ?? null) ? $heading : 'Noticia';
 $imagePreviewUrl = is_string($imagePreviewUrl ?? null) ? $imagePreviewUrl : '';
+$adminHeader = [
+    'eyebrow' => 'Gestión editorial',
+    'title' => $heading,
+    'description' => 'Prepara el contenido, portada y estado editorial de la noticia.',
+    'actions' => [['href' => '/admin/news/', 'label' => 'Volver a noticias']],
+];
 ?>
-<header class="admin-topbar">
-    <div>
-        <span>Gestión de noticias</span>
-        <h1><?= $e($heading) ?></h1>
-    </div>
-    <div class="admin-profile">
-        <a href="/admin/news/">Volver al listado</a>
-    </div>
-</header>
+<?php require dirname(__DIR__) . '/partials/admin-page-header.php'; ?>
 
 <section class="admin-panel">
     <?php if (isset($errors['_form'])): ?><div class="admin-error"><?= $e((string) $errors['_form']) ?></div><?php endif; ?>
@@ -82,6 +80,6 @@ $imagePreviewUrl = is_string($imagePreviewUrl ?? null) ? $imagePreviewUrl : '';
             <input type="datetime-local" name="published_at" value="<?= $e(str_replace(' ', 'T', (string) ($old['published_at'] ?? ''))) ?>">
         </label>
 
-        <button class="btn btn-primary" type="submit">Guardar noticia</button>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Guardar noticia</button><a class="btn btn-soft admin-soft" href="/admin/news/">Cancelar</a></div>
     </form>
 </section>

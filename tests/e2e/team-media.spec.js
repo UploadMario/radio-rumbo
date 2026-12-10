@@ -37,7 +37,7 @@ test.describe('multimedia de equipo', () => {
     await page.locator('input[name="name"]').fill(name);
     await page.locator('input[name="role"]').fill('Fixture multimedia');
     await page.locator('input[name="image"]').setInputFiles(fixture);
-    await page.locator('button[type="submit"]').click();
+    await page.locator('form.admin-form button[type="submit"]').click();
     await expect(page).toHaveURL(/\/admin\/team\/?$/);
     const row = page.locator('tr', { hasText: name });
     await expect(row).toBeVisible();

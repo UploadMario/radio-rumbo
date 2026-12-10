@@ -36,11 +36,12 @@ final class Banner
             'SELECT id, title, subtitle, image_path, link_url, position, status, start_at, end_at, display_order
              FROM banners
              WHERE status = :status
-               AND (start_at IS NULL OR start_at <= :now)
-               AND (end_at IS NULL OR end_at >= :now)
+               AND (start_at IS NULL OR start_at <= :now_start)
+               AND (end_at IS NULL OR end_at >= :now_end)
              ORDER BY display_order, id DESC'
         );
-        $statement->execute(['status' => 'active', 'now' => $now ?? date('Y-m-d H:i:s')]);
+        $effectiveNow = $now ?? date('Y-m-d H:i:s');
+        $statement->execute(['status' => 'active', 'now_start' => $effectiveNow, 'now_end' => $effectiveNow]);
 
         return $this->rows($statement->fetchAll());
     }

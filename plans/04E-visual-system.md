@@ -297,3 +297,63 @@ Incluye Home, En Vivo, Noticias, Programación, Equipo y Publicidad/Contacto en 
 - Revisar con el propietario la dirección estética de las 18 capturas antes de consolidar.
 - Confirmar en el entorno de despliegue la disponibilidad de GD/WebP y el rendimiento de los proveedores Facebook/TEVE.
 - Evaluar GSAP en un ciclo separado; Motion continúa siendo la única biblioteca de animación efectiva.
+
+## 04E.7 — rediseño del panel administrativo (ciclo 01)
+
+### Alcance implementado
+
+- Se añadió un encabezado administrativo compartido (`admin-page-header.php`) para unificar jerarquía, descripción contextual y acciones sin duplicar markup entre módulos.
+- La navegación lateral ahora agrupa Panel de control, Contenidos, Comunicación y Sistema; conserva el filtrado por permisos y marca la página activa con `aria-current="page"`.
+- Se incorporó un enlace de salto al contenido, cierre del menú móvil con Escape y restauración del foco al botón de apertura.
+- Los listados de Noticias, Programación, Equipo, Banners y Avisos urgentes comparten un patrón de búsqueda local, contador anunciado, región desplazable con nombre accesible y transformación legible a tarjetas en contenedores estrechos.
+- Se tradujeron estados y ubicaciones técnicas a etiquetas comprensibles, se corrigieron acentos de la programación y se diferenciaron acciones secundarias, peligrosas y primarias.
+- Los formularios conservan sus endpoints, CSRF, `multipart/form-data`, FilePond y validaciones existentes; ahora comparten acciones Guardar/Cancelar, descripciones y estados de error más claros. El login incorpora etiquetas explícitas, `autocomplete`, campos requeridos y errores asociados.
+
+### Criterios técnicos aplicados
+
+- Modern Web Guidance: tablas semánticas con `caption`/`scope`, región desplazable con teclado, `@container`, `min-inline-size`, `scrollbar-gutter`, objetivos táctiles de 44 px y orden DOM preservado.
+- Professional/Premium: tokens semánticos, densidad sobria, estados perceptibles y jerarquía consistente en superficies, acciones y formularios.
+- Contemporary/Bento/Friendly: agrupación por responsabilidades, tarjetas responsive y lenguaje operativo claro sin añadir controles ficticios.
+- Web Design Guidelines: foco visible, nombres accesibles, `aria-live` para resultados de búsqueda, etiquetas explícitas y no dependencia exclusiva del color.
+
+### Validación de este ciclo
+
+- Sintaxis PHP: **26 vistas y parciales sin errores**.
+- Vite: compilación correcta; `admin.css` 21.54 kB y `admin.js` 3.83 kB.
+- Regresión pública: **48/48 aprobadas**; el login administrativo no autenticado y el dashboard protegido siguen funcionando.
+- Regresión administrativa autenticada: pendiente de ejecución en este contexto por no disponer de las credenciales DPAPI; no se atribuyen resultados históricos.
+- GSAP permanece sin staging en `package.json` y `package-lock.json`.
+
+### Pendientes
+
+- Ejecutar la regresión autenticada con Super Admin, Admin y Editorial, incluyendo filtros y capturas administrativas en los tres viewports.
+- Revisar visualmente el panel poblado y ajustar solo defectos comprobables de densidad o contenido.
+
+### 04E.7 — aceptación funcional y correcciones del ciclo 02 (2026-12-09)
+
+#### Correcciones verificadas
+
+- El parcial `admin-page-header.php` dejó de reutilizar `$action` como variable de iteración. Esa colisión sobrescribía la URL del formulario y truncaba las vistas de creación/edición después del encabezado; se corrigió usando `$headerAction`.
+- Las consultas públicas de `Banner` y `UrgentNotice` ya no reutilizan el placeholder PDO `:now` con prepares nativos. Usan parámetros distintos para inicio y fin, eliminando el `SQLSTATE[HY093]` observado al cargar la página pública.
+- La parrilla administrativa incorpora filtros combinables por día y estado, además de la búsqueda existente; se conservan el orden y las acciones del servidor.
+- Las pruebas E2E se hicieron robustas frente al logout global: acotan botones de envío y tokens CSRF al formulario/contenido que corresponde, y crean un programa fixture antes de verificar el filtrado.
+- Las etiquetas de estado traducidas de Noticias se validan como `Publicada`/`Archivada`, manteniendo los valores internos `published`/`archived` en la persistencia.
+
+#### Validación aislada
+
+- MariaDB 10.4.32 temporal, usuario y base `radio_rumbo_e2e` nuevos, `prepare-e2e.php`, servidor PHP 8.4 en `127.0.0.1:8095`, un worker; todos los recursos se eliminaron al finalizar.
+- Playwright administrativo y público: **141/141 pruebas aprobadas**, móvil, tablet y escritorio. Incluye login/logout/RBAC, formularios, filtros de programación, ciclo editorial, banners con reemplazo de imagen, multimedia de equipo, reproductor y páginas públicas.
+- Las pruebas no tocaron `radio_rumbo`, `.env`, credenciales ni archivos institucionales.
+- Vite: compilación correcta tras los filtros y estilos nuevos.
+
+#### Pendiente para cierre 04E.7
+
+- ~~Ejecutar en este contexto `composer test`, `composer analyse`, `composer lint` y `composer validate --strict`~~ Validado el 2026-12-09 con PHP 8.4.27: 97 pruebas/187 aserciones, PHPStan nivel 6 sin errores, PHPCS y `composer validate --strict` aprobados; `git diff --check` sin errores.
+- ~~Generar e inspeccionar capturas autenticadas persistentes de cada rol/módulo~~ Completado con cuentas efímeras sobre MariaDB 10.4.32 descartable: 72 capturas (Super Admin, Admin y Editorial; módulos autorizados; móvil 375, tablet 768 y escritorio 1366) en `C:\Users\doger\.codex\visualizations\2026\11\07\01a1b70b-d252-7443-adfd-053affab3705\radio-rumbo-04e7-review\authenticated\`. Se inspeccionaron Dashboard, Programación móvil, Noticias editorial y formularios/listados representativos; no se modificó la base habitual ni se conservaron credenciales.
+
+### 04E.7 — aceptación técnica del ciclo 03 (2026-12-09)
+
+- La regresión Playwright administrativa y pública ejecutada sobre una MariaDB temporal 10.4.32, con un worker y tres roles efímeros, terminó en **141/141 aprobadas**. Incluye login/logout, RBAC, filtros de programación, formularios, banners, noticias, equipo, avisos, configuración y recorridos públicos en los tres viewports.
+- Las capturas autenticadas persistentes son evidencia de revisión visual, no una aprobación estética automática. La carpeta está fuera del repositorio y no contiene secretos ni datos institucionales.
+- Vite se compiló correctamente; PHPUnit, PHPStan, PHPCS, `composer validate --strict` y `git diff --check` permanecen aprobados. `package.json` y `package-lock.json` conservan sin staging los cambios preexistentes de GSAP.
+- 04E.7 queda técnicamente validada; la aprobación visual final y cualquier publicación Git quedan sujetas a revisión humana y a la política de consolidación autorizada.

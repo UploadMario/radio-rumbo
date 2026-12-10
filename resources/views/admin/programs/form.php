@@ -11,20 +11,20 @@ $heading = is_string($heading ?? null) ? $heading : 'Programa';
 $days = [
     'monday' => 'Lunes',
     'tuesday' => 'Martes',
-    'wednesday' => 'Miercoles',
+    'wednesday' => 'Miércoles',
     'thursday' => 'Jueves',
     'friday' => 'Viernes',
-    'saturday' => 'Sabado',
+    'saturday' => 'Sábado',
     'sunday' => 'Domingo',
 ];
+$adminHeader = [
+    'eyebrow' => 'Gestión de programación',
+    'title' => $heading,
+    'description' => 'Define el horario, conductor y estado sin perder las validaciones del servidor.',
+    'actions' => [['href' => '/admin/programs/', 'label' => 'Volver a programación']],
+];
 ?>
-<header class="admin-topbar">
-    <div>
-        <span>Gestion de programacion</span>
-        <h1><?= $e($heading) ?></h1>
-    </div>
-    <div class="admin-profile"><a href="/admin/programs/">Volver al listado</a></div>
-</header>
+<?php require dirname(__DIR__, 2) . '/partials/admin-page-header.php'; ?>
 
 <section class="admin-panel">
     <?php if (isset($errors['_form'])): ?><div class="admin-error"><?= $e((string) $errors['_form']) ?></div><?php endif; ?>
@@ -73,6 +73,6 @@ $days = [
                 <option value="0" <?= (string) ($old['is_active'] ?? '1') === '0' ? 'selected' : '' ?>>Inactivo</option>
             </select>
         </label>
-        <button class="btn btn-primary" type="submit">Guardar programa</button>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Guardar programa</button><a class="btn btn-soft admin-soft" href="/admin/programs/">Cancelar</a></div>
     </form>
 </section>

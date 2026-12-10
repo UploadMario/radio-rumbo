@@ -8,11 +8,14 @@ $errors = is_array($errors ?? null) ? $errors : [];
 $old = is_array($old ?? null) ? $old : [];
 $action = is_string($action ?? null) ? $action : '/admin/team/create/';
 $heading = is_string($heading ?? null) ? $heading : 'Integrante';
+$adminHeader = [
+    'eyebrow' => 'Gestión de equipo',
+    'title' => $heading,
+    'description' => 'Administra la presentación, biografía y fotografía del integrante.',
+    'actions' => [['href' => '/admin/team/', 'label' => 'Volver a equipo']],
+];
 ?>
-<header class="admin-topbar">
-    <div><span>Gestion de equipo</span><h1><?= $e($heading) ?></h1></div>
-    <div class="admin-profile"><a href="/admin/team/">Volver al listado</a></div>
-</header>
+<?php require dirname(__DIR__, 2) . '/partials/admin-page-header.php'; ?>
 <section class="admin-panel">
     <?php if (isset($errors['_form'])): ?><div class="admin-error"><?= $e((string) $errors['_form']) ?></div><?php endif; ?>
     <form class="admin-form" action="<?= $e($action) ?>" method="post" enctype="multipart/form-data">
@@ -35,6 +38,6 @@ $heading = is_string($heading ?? null) ? $heading : 'Integrante';
         <label>Instagram HTTPS<input type="url" name="instagram_url" value="<?= $e((string) ($old['instagram_url'] ?? '')) ?>"><?php if (isset($errors['instagram_url'])): ?><small><?= $e((string) $errors['instagram_url']) ?></small><?php endif; ?></label>
         <label>Orden<input type="number" min="0" name="display_order" value="<?= $e((string) ($old['display_order'] ?? '0')) ?>"></label>
         <label>Estado<select name="is_active"><option value="1" <?= (string) ($old['is_active'] ?? '1') === '1' ? 'selected' : '' ?>>Activo</option><option value="0" <?= (string) ($old['is_active'] ?? '1') === '0' ? 'selected' : '' ?>>Inactivo</option></select></label>
-        <button class="btn btn-primary" type="submit">Guardar integrante</button>
+        <div class="form-actions"><button class="btn btn-primary" type="submit">Guardar integrante</button><a class="btn btn-soft admin-soft" href="/admin/team/">Cancelar</a></div>
     </form>
 </section>
