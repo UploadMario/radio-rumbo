@@ -79,6 +79,22 @@ test('publicidad mantiene contraste en acciones secundarias', async ({ page }) =
     / (Math.min(textLuminance, backgroundLuminance) + 0.05);
 
   expect(contrast).toBeGreaterThanOrEqual(4.5);
+
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  const finalCta = page.locator('.final-cta .btn-primary');
+  await expect(finalCta).toBeVisible();
+  const finalStyles = await finalCta.evaluate((element) => {
+    const computed = getComputedStyle(element);
+    return { color: computed.color, background: computed.backgroundColor };
+  });
+  const [finalRed, finalGreen, finalBlue] = parseRgb(finalStyles.color);
+  const [finalBackgroundRed, finalBackgroundGreen, finalBackgroundBlue] = parseRgb(finalStyles.background);
+  const finalTextLuminance = 0.2126 * finalRed + 0.7152 * finalGreen + 0.0722 * finalBlue;
+  const finalBackgroundLuminance = 0.2126 * finalBackgroundRed + 0.7152 * finalBackgroundGreen + 0.0722 * finalBackgroundBlue;
+  const finalContrast = (Math.max(finalTextLuminance, finalBackgroundLuminance) + 0.05)
+    / (Math.min(finalTextLuminance, finalBackgroundLuminance) + 0.05);
+
+  expect(finalContrast).toBeGreaterThanOrEqual(4.5);
 });
 
 test('los embeds externos describen su contenido con referencias válidas', async ({ page }) => {
@@ -95,6 +111,23 @@ test('los embeds externos describen su contenido con referencias válidas', asyn
 test('la navegación nombra claramente publicidad y contacto', async ({ page }) => {
   await page.goto('/publicidad-contacto/', { waitUntil: 'domcontentloaded' });
   await expect(page.locator('#main-nav a[href="/publicidad-contacto/"]')).toHaveText('Publicidad y contacto');
+  await expect(page.locator('.header-live-link')).toHaveAccessibleName(/Abrir la señal en vivo/i);
+});
+
+test('cada zona publicitaria con varios banners conserva su carrusel accesible', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'networkidle' });
+  const zones = page.locator('[data-banner-carousel]');
+  const count = await zones.count();
+
+  for (let index = 0; index < count; index += 1) {
+    const zone = zones.nth(index);
+    const slides = zone.locator('.splide__slide');
+    if (await slides.count() < 2) continue;
+
+    await expect(zone.locator('.splide')).toHaveClass(/is-initialized/);
+    await expect(zone.locator('.splide__arrow')).toHaveCount(2);
+    await expect(zone.locator('.splide__pagination__page')).toHaveCount(await slides.count());
+  }
 });
 
 test('navegación pública mantiene estados accesibles en móvil y escritorio', async ({ page }) => {

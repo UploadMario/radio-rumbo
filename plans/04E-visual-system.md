@@ -253,3 +253,47 @@ Se registrarán aquí únicamente ejecuciones realizadas durante esta fase. La r
 
 - Se inspeccionaron los consumidores PHP/CSS/JS antes de editar; no se modificaron rutas, datos, autenticación ni proveedores.
 - Pendiente de ejecutar en esta sesión: build Vite, regresión pública y capturas comparables de Programación y panel administrativo. 04E.5 no se considerará cerrada hasta revisar esas evidencias.
+
+## 04E.6 — rediseño integral del portal público (ciclo 01)
+
+### Skills y criterios aplicados
+
+- Modern Web Guidance: `aspect-ratio` para reservar medios, `text-wrap: balance/pretty`, columnas intrínsecas, `min-width: 0`, objetivos táctiles y `scroll-padding` para barras fijas.
+- Design Taste: bordes alineados, una jerarquía principal por pantalla, microinteracciones discretas y contenido real sin superficies decorativas vacías.
+- Premium/Editorial/Professional: tokens semánticos, ritmo de espaciado consistente, lectura por bloques y estados de interacción explícitos.
+- Storytelling/Friendly/Contemporary: secuencia identidad → señal → programación → comunidad, tono cercano y responsive basado en el contenedor.
+- Immersive/Expressive: energía visual limitada a la señal y al acento institucional; no se incorporaron efectos, gradientes ni escenas ajenas a la identidad local.
+
+### Implementado
+
+- La cabecera pública incorpora un acceso directo y semántico a En vivo, visible también en móvil, sin duplicar el menú principal.
+- El footer utiliza navegación estructurada (`nav`/`ul`) y conserva los canales institucionales y redes configuradas.
+- El resumen de emisión de Home pasó de cuatro columnas para dos datos a una composición de dos columnas, eliminando huecos estructurales.
+- El CTA final de Home recuperó contraste suficiente mediante una variante oscura contextual; se añadió regresión que calcula el ratio real del botón.
+- Splide inicializa todas las zonas `data-banner-carousel` de la página, conserva autoplay desactivado, teclado y reducción de movimiento, y anuncia correctamente el carrusel.
+- Equipo usa columnas intrínsecas centradas para que cantidades impares no dejen una última fila desequilibrada.
+- El shell público reserva `scroll-padding`/`scroll-margin` para que el reproductor fijo no oculte el foco.
+
+### Evidencia visual
+
+Capturas persistentes posteriores a los cambios (18 archivos):
+
+`C:\Users\doger\.codex\visualizations\2026\11\07\01a1b70b-d252-7443-adfd-053affab3705\radio-rumbo-04e6-review\after\`
+
+Incluye Home, En Vivo, Noticias, Programación, Equipo y Publicidad/Contacto en móvil (375), tablet (768) y escritorio (1366). La comparación se realizó contra el paquete 04E.5 en la carpeta `radio-rumbo-04e-review`.
+
+### Validación de este ciclo
+
+- Vite: compilación correcta.
+- Playwright público: **48/48** en los tres viewports; incluye carruseles múltiples, navegación, foco, reflow a 320 px y contraste del CTA final.
+- PHPUnit con PHP 8.4.27: **97 pruebas / 187 aserciones**.
+- PHPStan nivel 6: 0 errores.
+- PHPCS: aprobado.
+- `git diff --check`: aprobado (solo advertencias CRLF de archivos preexistentes en Windows).
+- Regresión administrativa completa: pendiente de DPAPI en este contexto; la aceptación temporal 132/132 de 04E.5 permanece como antecedente, no como nueva ejecución.
+
+### Pendientes de 04E.6
+
+- Revisar con el propietario la dirección estética de las 18 capturas antes de consolidar.
+- Confirmar en el entorno de despliegue la disponibilidad de GD/WebP y el rendimiento de los proveedores Facebook/TEVE.
+- Evaluar GSAP en un ciclo separado; Motion continúa siendo la única biblioteca de animación efectiva.
