@@ -47,9 +47,9 @@ $coverage = is_string($station['coverage'] ?? null) ? $station['coverage'] : 'Va
     </div>
 </section>
 
-<section class="container broadcast-now" aria-label="Ahora en Radio Rumbo">
+<section class="container broadcast-now" aria-label="Resumen de la emisión">
     <article>
-        <span>Siguiente</span>
+        <span>Próximo en cabina</span>
         <strong><?= $e((string) ($nextProgram['name'] ?? 'Sin próximo programa')) ?></strong>
         <small><?= $e((string) ($nextProgram['schedule'] ?? '')) ?></small>
     </article>

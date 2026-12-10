@@ -12,7 +12,7 @@ $filteredBanners = array_values(array_filter(
 <?php if ($filteredBanners !== []): ?>
     <?php $hasCarousel = count($filteredBanners) > 1; ?>
     <section class="container public-banner-zone public-banner-<?= $e($bannerPosition) ?><?= $hasCarousel ? ' public-banner-zone--carousel' : '' ?>"<?= $hasCarousel ? ' data-banner-carousel aria-label="Publicidad de Radio Rumbo"' : '' ?>>
-        <?php if ($hasCarousel): ?><div class="splide" role="region"><div class="splide__track"><ul class="splide__list"><?php endif; ?>
+        <?php if ($hasCarousel): ?><div class="splide" role="region" aria-roledescription="carrusel" aria-label="Publicidad de Radio Rumbo"><div class="splide__track"><ul class="splide__list"><?php endif; ?>
         <?php foreach ($filteredBanners as $banner): ?>
             <?php $imagePath = (string) ($banner['image_path'] ?? ''); ?>
             <?php if ($hasCarousel): ?><li class="splide__slide"><?php endif; ?>

@@ -17,9 +17,15 @@ $navItems = [
         <a class="brand" href="/" aria-label="Radio Rumbo inicio">
             <img class="brand-logo" src="/assets/img/radio-rumbo-wordmark-web.png" alt="Radio Rumbo" width="182" height="30">
         </a>
-        <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="main-nav">
-            Menú
-        </button>
+        <div class="header-actions">
+            <a class="header-live-link" href="/en-vivo/" aria-label="Abrir la señal en vivo">
+                <span aria-hidden="true">●</span>
+                <span>En vivo</span>
+            </a>
+            <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="main-nav">
+                Menú
+            </button>
+        </div>
         <nav class="main-nav" id="main-nav" aria-label="Navegación principal">
             <?php foreach ($navItems as $key => $item): ?>
                 <a class="<?= $active === $key ? 'is-active' : '' ?>" href="<?= $e($item['href']) ?>"<?= $active === $key ? ' aria-current="page"' : '' ?>>

@@ -12,6 +12,7 @@
 @import "./components/forms.css";
 @import "./components/player.css";
 @import "./components/broadcast.css";
+@import "./components/public-shell.css";
 @import "./motion.css";
 @import "./pages/home.css";
 @import "./pages/live.css";

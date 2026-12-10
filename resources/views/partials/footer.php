@@ -28,15 +28,17 @@ $hasEmail = $email !== '' && stripos($email, 'pendiente') === false;
                 <span>Video en vivo</span>
             </div>
         </div>
-        <div>
+        <nav class="footer-nav" aria-label="Secciones">
             <h2>Secciones</h2>
-            <a href="/">Inicio</a>
-            <a href="/en-vivo/">En vivo</a>
-            <a href="/programacion/">Programación</a>
-            <a href="/noticias/">Noticias</a>
-            <a href="/equipo/">Equipo</a>
-            <a href="/publicidad-contacto/">Publicidad y contacto</a>
-        </div>
+            <ul>
+                <li><a href="/">Inicio</a></li>
+                <li><a href="/en-vivo/">En vivo</a></li>
+                <li><a href="/programacion/">Programación</a></li>
+                <li><a href="/noticias/">Noticias</a></li>
+                <li><a href="/equipo/">Equipo</a></li>
+                <li><a href="/publicidad-contacto/">Publicidad y contacto</a></li>
+            </ul>
+        </nav>
         <div>
             <h2>Contacto</h2>
             <p><?= $e($address !== '' ? $address : (string) ($station['location'] ?? 'Huancayo, Junín, Perú')) ?></p>
