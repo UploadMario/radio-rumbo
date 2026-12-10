@@ -25,7 +25,7 @@ test.describe('autenticación administrativa E2E', () => {
     await expect(page).toHaveURL(/\/admin\/dashboard\/?$/);
     const response = await page.goto('/admin/settings/');
     expect(response?.status()).toBe(200);
-    await expect(page.locator('button[type="submit"]')).toBeEnabled();
+    await expect(page.locator('form[action="/admin/settings/"] button[type="submit"]')).toBeEnabled();
   });
 
   test('rechaza credenciales inválidas sin exponer detalles', async ({ page }) => {

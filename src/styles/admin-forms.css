@@ -1,0 +1,15 @@
+/* Shared form rhythm and field states for administrative workflows. */
+.admin-form { max-inline-size: 56rem; gap: 1rem; }
+.admin-form > h2 { margin-block: 1.25rem 0; padding-block-end: 0.5rem; color: var(--color-text-strong); border-block-end: 1px solid var(--color-admin-line); font-size: 1.15rem; text-wrap: balance; }
+.admin-form > label { min-inline-size: 0; gap: 0.4rem; }
+.form-field { display: grid; gap: 0.4rem; min-inline-size: 0; }
+.form-field > label { color: var(--color-ink); font-weight: 700; }
+.admin-login .form-field > label { color: var(--color-white-soft); }
+.admin-form > label > input, .admin-form > label > select, .admin-form > label > textarea { inline-size: 100%; }
+.admin-form input[type="checkbox"] { inline-size: auto; }
+.admin-form small { color: var(--color-danger); font-size: var(--font-size-sm); font-weight: 600; line-height: 1.45; }
+.admin-form .field-help { color: var(--color-text-subtle); font-weight: 400; }
+.admin-form [aria-invalid="true"] { border-color: var(--color-danger); box-shadow: 0 0 0 3px color-mix(in srgb, var(--color-danger) 18%, transparent); }
+.admin-form .form-actions { display: flex; flex-wrap: wrap; gap: 0.65rem; padding-block-start: 0.5rem; }
+.admin-form .form-actions .btn { min-inline-size: 8rem; }
+@media (pointer: coarse) { .admin-form input, .admin-form select, .admin-form textarea, .admin-form button { min-block-size: 44px; } }

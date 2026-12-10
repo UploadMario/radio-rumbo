@@ -28,14 +28,11 @@ if ($can(\App\Models\Role::PERMISSION_NOTICES)) {
 }
 ?>
 <header class="admin-topbar dashboard-header">
-    <div><span>Gestión de contenidos</span><h1>Dashboard</h1></div>
+    <div><span class="admin-eyebrow">Resumen operativo</span><h1>Panel de control</h1><p class="admin-page-description">Consulta el estado de la emisora y entra directamente en la tarea que necesitas resolver.</p></div>
     <div class="admin-profile">
         <strong><?= $e((string) ($user['name'] ?? 'Admin')) ?></strong>
         <span><?= $e($role) ?></span>
-        <form action="/admin/logout/" method="post">
-            <input type="hidden" name="_csrf_token" value="<?= $e(\App\Helpers\SecurityHelper::csrfToken()) ?>">
-            <button type="submit">Cerrar sesión</button>
-        </form>
+        <a href="/">Abrir sitio público</a>
     </div>
 </header>
 

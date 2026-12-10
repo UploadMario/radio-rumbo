@@ -47,7 +47,8 @@ $isLogin = $contentView === 'login';
     <?php else: ?>
         <div class="admin-shell">
             <?php require dirname(__DIR__) . '/partials/admin-sidebar.php'; ?>
-            <main class="admin-main" id="contenido">
+            <a class="admin-skip-link" href="#contenido">Saltar al contenido</a>
+            <main class="admin-main" id="contenido" tabindex="-1">
                 <?php require dirname(__DIR__) . '/admin/' . $contentView . '.php'; ?>
             </main>
         </div>

@@ -19,7 +19,7 @@ $currentUser = is_array($user ?? null) ? $user : [];
     </svg>
     Menú administrativo
 </button>
-<aside class="admin-sidebar" aria-label="Navegación administrativa">
+<aside class="admin-sidebar" aria-label="Navegación administrativa" data-admin-sidebar>
     <a class="admin-brand" href="/admin/">
         <img class="admin-brand-logo" src="/assets/img/radio-rumbo-logo.png" alt="" width="56" height="56">
         <span>
@@ -27,12 +27,38 @@ $currentUser = is_array($user ?? null) ? $user : [];
             <small>Panel operativo</small>
         </span>
     </a>
-    <nav id="admin-navigation">
+    <nav id="admin-navigation" aria-label="Secciones del panel">
+        <p class="admin-nav-heading">Panel de control</p>
         <?php foreach ($items as $key => $item): ?>
+            <?php if ($key !== 'dashboard') { continue; } ?>
             <?php if (!\App\Middleware\RoleMiddleware::can((string) ($currentUser['role'] ?? ''), $item['permission'])) { continue; } ?>
-            <a class="<?= $active === $key ? 'is-active' : '' ?>" href="<?= $e($item['href']) ?>">
-                <?= $e($item['label']) ?>
-            </a>
+            <a class="<?= $active === $key ? 'is-active' : '' ?>" href="<?= $e($item['href']) ?>" <?= $active === $key ? 'aria-current="page"' : '' ?>><?= $e($item['label']) ?></a>
         <?php endforeach; ?>
+        <p class="admin-nav-heading">Contenidos</p>
+        <?php foreach (['noticias', 'programacion', 'equipo'] as $key): ?>
+            <?php $item = $items[$key]; ?>
+            <?php if (!\App\Middleware\RoleMiddleware::can((string) ($currentUser['role'] ?? ''), $item['permission'])) { continue; } ?>
+            <a class="<?= $active === $key ? 'is-active' : '' ?>" href="<?= $e($item['href']) ?>" <?= $active === $key ? 'aria-current="page"' : '' ?>><?= $e($item['label']) ?></a>
+        <?php endforeach; ?>
+        <p class="admin-nav-heading">Comunicación</p>
+        <?php foreach (['banners', 'avisos'] as $key): ?>
+            <?php $item = $items[$key]; ?>
+            <?php if (!\App\Middleware\RoleMiddleware::can((string) ($currentUser['role'] ?? ''), $item['permission'])) { continue; } ?>
+            <a class="<?= $active === $key ? 'is-active' : '' ?>" href="<?= $e($item['href']) ?>" <?= $active === $key ? 'aria-current="page"' : '' ?>><?= $e($item['label']) ?></a>
+        <?php endforeach; ?>
+        <?php if (\App\Middleware\RoleMiddleware::can((string) ($currentUser['role'] ?? ''), $items['configuracion']['permission'])): ?>
+            <p class="admin-nav-heading">Sistema</p>
+            <a class="<?= $active === 'configuracion' ? 'is-active' : '' ?>" href="<?= $e($items['configuracion']['href']) ?>" <?= $active === 'configuracion' ? 'aria-current="page"' : '' ?>><?= $e($items['configuracion']['label']) ?></a>
+        <?php endif; ?>
     </nav>
+    <div class="admin-account">
+        <span class="admin-account-label">Sesión activa</span>
+        <strong><?= $e((string) ($currentUser['name'] ?? 'Administrador')) ?></strong>
+        <span><?= $e((string) ($currentUser['role'] ?? '')) ?></span>
+        <a href="/">Abrir sitio público</a>
+        <form action="/admin/logout/" method="post">
+            <input type="hidden" name="_csrf_token" value="<?= $e(\App\Helpers\SecurityHelper::csrfToken()) ?>">
+            <button type="submit">Cerrar sesión</button>
+        </form>
+    </div>
 </aside>

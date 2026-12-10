@@ -57,6 +57,20 @@ test('login administrativo carga sin exponer autenticación', async ({ page }, t
   await page.screenshot({ path: testInfo.outputPath('admin-login.png'), fullPage: true });
 });
 
+test('login administrativo conserva etiquetas, autofill y control de contraseña', async ({ page }) => {
+  await page.goto('/admin/login/', { waitUntil: 'domcontentloaded' });
+  const identifier = page.locator('#admin-identifier');
+  const password = page.locator('#admin-password');
+  await expect(identifier).toHaveAttribute('autocomplete', 'username');
+  await expect(identifier).toHaveAttribute('required', '');
+  await expect(password).toHaveAttribute('autocomplete', 'current-password');
+  await expect(password).toHaveAttribute('required', '');
+  await expect(page.getByRole('button', { name: 'Mostrar' })).toBeVisible();
+  await page.getByRole('button', { name: 'Mostrar' }).click();
+  await expect(password).toHaveAttribute('type', 'text');
+  await expect(page.getByRole('button', { name: 'Ocultar' })).toHaveAttribute('aria-pressed', 'true');
+});
+
 test('publicidad mantiene contraste en acciones secundarias', async ({ page }) => {
   await page.goto('/publicidad-contacto/', { waitUntil: 'domcontentloaded' });
   const secondaryButtons = page.locator('.service-card .btn-soft');

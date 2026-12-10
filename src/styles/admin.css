@@ -6,3 +6,6 @@
 @import "./components/badges.css";
 @import "./motion.css";
 @import "./admin-system.css";
+@import "./admin-layout.css";
+@import "./admin-tables.css";
+@import "./admin-forms.css";

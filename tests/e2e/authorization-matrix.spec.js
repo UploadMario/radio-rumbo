@@ -146,7 +146,7 @@ test.describe('matriz RBAC administrativa E2E', () => {
     try {
       await login(page, credentials.admin);
       await page.goto('/admin/programs/create/');
-      const token = await page.locator('input[name="_csrf_token"]').inputValue();
+      const token = await page.locator('#contenido input[name="_csrf_token"]').inputValue();
       const before = runFixture({ action: 'read', kind: 'news', label, id });
       expect(before?.id).toBe(id);
       expect(before?.title).toBe(label);
@@ -173,7 +173,7 @@ test.describe('matriz RBAC administrativa E2E', () => {
     try {
       await login(page, credentials.editorial);
       await page.goto('/admin/news/create/');
-      const token = await page.locator('input[name="_csrf_token"]').inputValue();
+      const token = await page.locator('#contenido input[name="_csrf_token"]').inputValue();
       const before = runFixture({ action: 'read', kind: 'program', label, id });
       expect(before?.id).toBe(id);
       expect(before?.name).toBe(label);
@@ -187,6 +187,34 @@ test.describe('matriz RBAC administrativa E2E', () => {
       expect(after?.name).toBe(label);
       expect(after?.is_active).toBe(1);
       expect(after).toEqual(before);
+    } finally {
+      runFixture({ action: 'delete', kind: 'program', label, id });
+    }
+  });
+
+  test('Admin puede filtrar la programación sin perder acciones', async ({ page }) => {
+    const label = `E2E-AUTH-${Date.now()}`;
+    const fixture = runFixture({ action: 'create', kind: 'program', label });
+    const id = Number(fixture?.id || 0);
+    expect(id).toBeGreaterThan(0);
+    try {
+      await login(page, credentials.admin);
+      await page.goto('/admin/programs/');
+      const filter = page.locator('[data-admin-filter]');
+      await expect(filter).toHaveAccessibleName('Buscar programación');
+      const firstRow = page.locator('[data-admin-row]', { hasText: label });
+      await expect(firstRow).toBeVisible();
+      const searchTerm = (await firstRow.getAttribute('data-search-text')) || '';
+      expect(searchTerm.toLowerCase()).toContain(label.toLowerCase());
+      await filter.fill(label);
+      await expect(page.locator('[data-admin-row][data-filter-hidden="false"]', { hasText: label })).toHaveCount(1);
+      await expect(page.locator('[data-admin-count="program-table"]')).toContainText('resultado');
+      await page.locator('[data-admin-filter-select="day"]').selectOption('monday');
+      await expect(page.locator('[data-admin-row][data-filter-hidden="false"]', { hasText: label })).toHaveCount(1);
+      await page.locator('[data-admin-filter-select="status"]').selectOption('inactive');
+      await expect(page.locator('[data-admin-row][data-filter-hidden="false"]')).toHaveCount(0);
+      await filter.fill('sin-coincidencias-04e7');
+      await expect(page.locator('[data-admin-row][data-filter-hidden="false"]')).toHaveCount(0);
     } finally {
       runFixture({ action: 'delete', kind: 'program', label, id });
     }

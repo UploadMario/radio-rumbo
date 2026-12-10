@@ -225,6 +225,25 @@
   box-shadow: 0 4px 14px rgba(9, 17, 12, .06);
 }
 
+.status-badge {
+  display: inline-flex;
+  min-block-size: 1.75rem;
+  align-items: center;
+  padding-inline: 0.65rem;
+  color: var(--color-text-strong);
+  background: var(--color-surface-muted);
+  border: 1px solid var(--color-admin-line);
+  border-radius: var(--radius-pill);
+  font-size: var(--font-size-xs);
+  font-weight: 800;
+  white-space: nowrap;
+}
+.status-active, .status-published { color: #1f5318; background: #e7f5df; border-color: #acd99d; }
+.status-inactive, .status-archived { color: #56625a; background: #eef1ee; }
+.status-draft { color: #6b4b0a; background: #fff2cf; border-color: #e4c778; }
+.btn-danger-soft { color: #7c1f24; background: #fff0f0; border: 1px solid #e3b2b5; }
+.btn-danger-soft:hover { color: #fff; background: var(--color-danger); border-color: var(--color-danger); }
+
 table {
   min-width: 680px;
 }
