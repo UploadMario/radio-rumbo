@@ -29,6 +29,10 @@ Los uploads de banners validan MIME real, extensión, tamaño y dimensiones, gen
 
 La aplicación obtiene settings, programación, noticias, equipo, banners, avisos y mensajes desde la base configurada. Los fallbacks de `config/default-content.php` son neutrales. Desarrollo, E2E y producción deben usar bases y credenciales separadas.
 
+Las noticias con estado `published` y fecha de publicación no futura se muestran en Home y en `/noticias/`; cada slug dispone de una vista pública y las portadas se sirven mediante un controlador que valida nuevamente la visibilidad y la referencia privada. Facebook continúa como canal complementario, sin RSS ni scraping.
+
+La campaña institucional opcional se configura desde Settings y permanece desactivada por defecto. Cuando tiene una imagen local, identificador y ventana horaria válida, se presenta mediante un `<dialog>` nativo con cierre accesible y frecuencia limitada por sesión.
+
 ## Frontend y despliegue
 
 El frontend usa CSS y JavaScript modulares propios, tokens y Vite opcional para desarrollo. DonWeb recibe los assets ya compilados; PHP no requiere Node en producción. La guía operativa está en `docs/deployment/donweb.md`.

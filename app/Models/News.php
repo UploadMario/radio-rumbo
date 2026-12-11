@@ -38,11 +38,34 @@ final class News
                     image_path, image_alt, created_at, updated_at
              FROM news
              WHERE status = :status
-             ORDER BY COALESCE(published_at, created_at) DESC, id DESC'
+               AND published_at IS NOT NULL
+               AND published_at <= CURRENT_TIMESTAMP
+             ORDER BY published_at DESC, id DESC'
         );
         $statement->execute(['status' => 'published']);
 
         return $this->rows($statement->fetchAll());
+    }
+
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function findPublishedBySlug(string $slug): ?array
+    {
+        $statement = $this->pdo()->prepare(
+            'SELECT id, title, slug, summary, body, category, status, published_at,
+                    image_path, image_alt, created_at, updated_at
+             FROM news
+             WHERE slug = :slug
+               AND status = :status
+               AND published_at IS NOT NULL
+               AND published_at <= CURRENT_TIMESTAMP
+             LIMIT 1'
+        );
+        $statement->execute(['slug' => $slug, 'status' => 'published']);
+        $row = $statement->fetch();
+
+        return is_array($row) ? $row : null;
     }
 
     /**

@@ -8,6 +8,11 @@ use App\Controllers\Public\NewsController;
 use App\Controllers\Public\ProgramController;
 
 $path = trim((string) parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH), '/');
+$newsSlug = null;
+if (str_starts_with($path, 'noticias/') && substr($path, 9) !== '') {
+    $newsSlug = substr($path, 9);
+    $path = 'noticias';
+}
 $routes = [
     '' => ['home', 'Inicio'],
     'en-vivo' => ['live', 'En Vivo'],
@@ -26,13 +31,25 @@ if (!array_key_exists($path, $routes) && $path !== '') {
 
 if ($page === 'news') {
     $rootPath = rr_bootstrap();
-    (new NewsController())->index(rr_default_content($rootPath));
+    $controller = new NewsController();
+    $mock = rr_default_content($rootPath);
+    if ($newsSlug !== null) {
+        $controller->show($mock, $newsSlug);
+    } else {
+        $controller->index($mock);
+    }
     return;
 }
 
 if ($page === 'schedule') {
     $rootPath = rr_bootstrap();
     (new ProgramController())->index(rr_default_content($rootPath));
+    return;
+}
+
+if ($page === 'home') {
+    rr_bootstrap();
+    rr_render_public($page, 'Radio Rumbo - ' . $title, 'home', ['publicNews' => rr_public_news()]);
     return;
 }
 

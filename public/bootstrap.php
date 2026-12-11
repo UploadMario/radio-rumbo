@@ -6,6 +6,7 @@ use App\Core\View;
 use App\Helpers\EnvironmentHelper;
 use App\Services\BannerService;
 use App\Services\LoggerService;
+use App\Services\NewsService;
 use App\Services\ProgramScheduleService;
 use App\Services\SettingService;
 use App\Services\UrgentNoticeService;
@@ -59,6 +60,49 @@ function rr_default_content(string $rootPath): array
     return $content;
 }
 
+/** @return list<array<string, mixed>> */
+function rr_public_news(): array
+{
+    try {
+        return (new NewsService())->published();
+    } catch (Throwable $throwable) {
+        (new LoggerService())->warning('No se pudieron cargar noticias publicas.', ['exception' => $throwable]);
+        return [];
+    }
+}
+
+/** @return array<string, string>|null */
+function rr_campaign_popup(array $station): ?array
+{
+    if (($station['campaign_popup_enabled'] ?? '0') !== '1'
+        || trim((string) ($station['campaign_popup_id'] ?? '')) === ''
+        || trim((string) ($station['campaign_popup_image_url'] ?? '')) === ''
+        || trim((string) ($station['campaign_popup_image_alt'] ?? '')) === ''
+    ) {
+        return null;
+    }
+
+    $timezone = new DateTimeZone(EnvironmentHelper::timezone());
+    $now = new DateTimeImmutable('now', $timezone);
+    $startValue = trim((string) ($station['campaign_popup_start_at'] ?? ''));
+    $endValue = trim((string) ($station['campaign_popup_end_at'] ?? ''));
+    try {
+        $start = $startValue !== '' ? new DateTimeImmutable($startValue, $timezone) : null;
+        $end = $endValue !== '' ? new DateTimeImmutable($endValue, $timezone) : null;
+    } catch (Throwable) {
+        return null;
+    }
+    if (($start !== null && $now < $start) || ($end !== null && $now >= $end)) {
+        return null;
+    }
+
+    return [
+        'id' => trim((string) $station['campaign_popup_id']),
+        'image_url' => trim((string) $station['campaign_popup_image_url']),
+        'image_alt' => trim((string) $station['campaign_popup_image_alt']),
+    ];
+}
+
 /**
  * Alias temporal para entry points existentes; usar rr_default_content() en codigo nuevo.
  *
@@ -91,7 +135,7 @@ function rr_active_notices(): array
     }
 }
 
-function rr_render_public(string $page, string $title, string $active): void
+function rr_render_public(string $page, string $title, string $active, array $extra = []): void
 {
     $rootPath = rr_bootstrap();
     View::render('layouts.public', [
@@ -99,7 +143,7 @@ function rr_render_public(string $page, string $title, string $active): void
         'contentView' => $page,
         'mock' => rr_default_content($rootPath),
         'pageTitle' => $title,
-    ]);
+    ] + $extra);
 }
 
 /**

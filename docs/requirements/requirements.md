@@ -7,6 +7,10 @@
 - Publicar noticias y programación semanal.
 - Mostrar equipo, podcasts y publicidad/contacto.
 - Permitir al personal autorizado administrar noticias, programación, equipo, banners, avisos urgentes, mensajes y settings.
+
+Las noticias publicadas por el equipo pueden aparecer en Home y en `/noticias/` únicamente cuando su fecha de publicación ya es efectiva. Facebook se conserva como complemento institucional; no se habilitan RSS, scraping ni agregadores externos.
+
+Las campañas institucionales son opcionales, editables desde la configuración y están desactivadas por defecto hasta contar con una imagen local aprobada.
 - Proteger el panel con autenticación, sesiones seguras, CSRF, rate limiting y los roles `Super Admin` y `Admin`.
 - Registrar auditoría de acciones administrativas relevantes.
 

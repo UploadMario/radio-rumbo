@@ -12,6 +12,7 @@ $history = is_string($station['history'] ?? null) ? $station['history'] : '';
 $frequencyFm = is_string($station['frequency_fm'] ?? null) ? $station['frequency_fm'] : '91.1 FM';
 $frequencyAm = is_string($station['frequency_am'] ?? null) ? $station['frequency_am'] : '1560 AM';
 $coverage = is_string($station['coverage'] ?? null) ? $station['coverage'] : 'Valle del Mantaro';
+$publicNews = is_array($publicNews ?? null) ? $publicNews : [];
 ?>
 <section class="hero-section home-hero">
     <img class="hero-watermark" src="/assets/img/radio-rumbo-isotype-web.png" alt="" aria-hidden="true">
@@ -91,20 +92,30 @@ $coverage = is_string($station['coverage'] ?? null) ? $station['coverage'] : 'Va
             <span class="section-kicker">Información local</span>
             <h2>Noticias recientes</h2>
         </div>
-        <p>Las publicaciones recientes se muestran desde Facebook para mantener la información actualizada.</p>
+        <p>Noticias publicadas por Radio Rumbo y novedades de Facebook oficial.</p>
     </div>
     <div class="container editorial-news-grid editorial-news-grid--single">
+        <?php foreach (array_slice($publicNews, 0, 3) as $item): ?>
         <article class="news-card featured-editorial">
-            <span>Facebook oficial</span>
-            <h3>Últimas publicaciones de Radio Rumbo</h3>
-            <p>Noticias locales, regionales y nacionales compartidas desde la presencia digital de la radio.</p>
+            <?php if ((string) ($item['image_path'] ?? '') !== ''): ?><img src="/noticias/media/?id=<?= (int) $item['id'] ?>" alt="<?= $e((string) ($item['image_alt'] ?? $item['title'] ?? '')) ?>" width="640" height="360" loading="lazy" decoding="async"><?php endif; ?>
+            <span><?= $e((string) ($item['category'] ?? 'Actualidad')) ?></span>
+            <h3><?= $e((string) ($item['title'] ?? 'Noticia')) ?></h3>
+            <p><?= $e((string) ($item['summary'] ?? '')) ?></p>
+            <?php if ((string) ($item['published_at'] ?? '') !== ''): ?><time datetime="<?= $e((string) $item['published_at']) ?>"><?= $e(substr((string) $item['published_at'], 0, 10)) ?></time><?php endif; ?>
             <div class="hero-actions">
-                <a class="btn btn-primary" href="/noticias/">Ver noticias</a>
-                <?php if ($facebookUrl !== ''): ?>
-                    <a class="btn btn-soft admin-soft" href="<?= $e($facebookUrl) ?>" target="_blank" rel="noopener noreferrer">Ver Facebook oficial</a>
-                <?php endif; ?>
+                <a class="btn btn-primary" href="/noticias/<?= $e((string) ($item['slug'] ?? '')) ?>/">Leer noticia</a>
             </div>
         </article>
+        <?php endforeach; ?>
+        <?php if ($publicNews === []): ?>
+            <article class="news-card featured-editorial">
+                <span>Facebook oficial</span>
+                <h3>Últimas publicaciones de Radio Rumbo</h3>
+                <p>Las noticias propias aparecerán aquí cuando el equipo las publique. También puedes consultar Facebook oficial.</p>
+                <?php if ($facebookUrl !== ''): ?><a class="btn btn-primary" href="<?= $e($facebookUrl) ?>" target="_blank" rel="noopener noreferrer">Ver Facebook oficial</a><?php endif; ?>
+            </article>
+        <?php endif; ?>
+        <div class="hero-actions home-news-link"><a class="btn btn-soft" href="/noticias/">Ver todas las noticias</a></div>
     </div>
 </section>
 

@@ -357,3 +357,36 @@ Incluye Home, En Vivo, Noticias, Programación, Equipo y Publicidad/Contacto en 
 - Las capturas autenticadas persistentes son evidencia de revisión visual, no una aprobación estética automática. La carpeta está fuera del repositorio y no contiene secretos ni datos institucionales.
 - Vite se compiló correctamente; PHPUnit, PHPStan, PHPCS, `composer validate --strict` y `git diff --check` permanecen aprobados. `package.json` y `package-lock.json` conservan sin staging los cambios preexistentes de GSAP.
 - 04E.7 queda técnicamente validada; la aprobación visual final y cualquier publicación Git quedan sujetas a revisión humana y a la política de consolidación autorizada.
+
+## 04E.8 — integración de noticias públicas y campaña institucional (ciclo actual)
+
+### Implementado
+
+- Las noticias administradas con estado `published` y `published_at` efectivo aparecen en Home y `/noticias/`, con tarjetas, fecha, resumen y enlace a una vista individual por slug.
+- La consulta pública excluye borradores, archivadas y publicaciones futuras; la portada se sirve desde una referencia privada validada por `ImagePolicy::news()` y vuelve a comprobar estado y fecha antes de enviar bytes.
+- Se añadió la ruta `/noticias/media/?id=...` y una vista de detalle accesible, sin exponer rutas físicas de almacenamiento.
+- La configuración incorpora una campaña institucional opcional. Permanece desactivada por defecto, valida imagen local y ventana temporal, y usa `<dialog>` nativo, cierre por formulario, `sessionStorage`, `prefers-reduced-motion` y sin audio/autoplay.
+- Los campos de fecha de campaña se normalizan al formato requerido por `datetime-local` sin cambiar el valor persistido.
+- Se regeneraron `public/assets/dist/assets/main.js` y `main.css` mediante Vite para incluir el módulo de campaña.
+
+### Pruebas añadidas o ajustadas
+
+- PHPUnit verifica que las publicaciones futuras no se devuelven y que un slug deja de estar visible al archivar.
+- El flujo editorial E2E ahora comprueba publicación pública, navegación al detalle, carga HTTP de la portada y desaparición tras archivar. Su ejecución requiere el entorno E2E aislado y credenciales externas.
+
+### Validación de este ciclo
+
+- PHP 8.4.27: sintaxis de archivos modificados correcta.
+- PHPUnit: **99 pruebas / 194 aserciones aprobadas**.
+- PHPStan nivel 6: **0 errores**.
+- PHPCS: aprobado después de ajustar formato en `NewsController`.
+- `composer validate --strict`: aprobado.
+- Vite: compilación correcta; artefactos `main.js`/`main.css` actualizados.
+- `git diff --check`: sin errores; permanecen advertencias CRLF propias de Windows.
+- Playwright autenticado no se ejecutó en este contexto; la prueba nueva queda preparada para el lanzador E2E existente.
+
+### Decisiones y pendientes
+
+- Motion continúa siendo la biblioteca de animación efectiva; GSAP permanece como cambio local sin staging y sin imports.
+- La campaña no se activa ni incorpora imagen institucional hasta contar con un recurso aprobado.
+- Falta ejecutar la regresión pública/administrativa con el entorno E2E y revisar capturas de las nuevas superficies antes de solicitar aprobación visual humana.

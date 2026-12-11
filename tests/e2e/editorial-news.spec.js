@@ -59,7 +59,7 @@ test.describe('ciclo editorial E2E', () => {
     });
   });
 
-  test('crea, consulta, edita, publica y archiva una noticia sin exponerla públicamente', async ({ page }) => {
+  test('crea, consulta, edita, publica y archiva una noticia pública', async ({ page }) => {
     const unique = Date.now();
     const draftTitle = `E2E Editorial ${unique}`;
     const publishedTitle = `${draftTitle} publicada`;
@@ -96,7 +96,13 @@ test.describe('ciclo editorial E2E', () => {
     expect(readState(publishedTitle).status).toBe('published');
 
     await page.goto('/noticias/');
-    await expect(page.locator('body')).not.toContainText(publishedTitle);
+    await expect(page.locator('body')).toContainText(publishedTitle);
+    const publicLink = page.locator(`a[href^="/noticias/"]`, { hasText: 'Leer noticia' }).first();
+    await expect(publicLink).toBeVisible();
+    await publicLink.click();
+    await expect(page).toHaveURL(/\/noticias\/[^/]+\/?$/);
+    await expect(page.locator('h1')).toContainText(publishedTitle);
+    await expect(page.locator('body')).toContainText('Contenido de prueba aislada.');
 
     await page.goto('/admin/news/');
     row = page.locator('tr', { hasText: publishedTitle });
@@ -104,6 +110,9 @@ test.describe('ciclo editorial E2E', () => {
     await expect(page).toHaveURL(/\/admin\/news\/?$/);
     await expect(page.locator('tr', { hasText: publishedTitle })).toContainText('Archivada');
     expect(readState(publishedTitle).status).toBe('archived');
+
+    await page.goto('/noticias/');
+    await expect(page.locator('body')).not.toContainText(publishedTitle);
   });
 
   test('Admin no puede abrir ni modificar Noticias', async ({ page }) => {
@@ -140,6 +149,7 @@ test.describe('ciclo editorial E2E', () => {
     await page.locator('textarea[name="summary"]').fill('Resumen multimedia aislado.');
     await page.locator('textarea[name="body"]').fill('Contenido multimedia aislado.');
     await page.locator('input[name="image_alt"]').fill('Imagen de prueba editorial');
+    await page.locator('select[name="status"]').selectOption('published');
     await page.locator('input[name="image"]').setInputFiles(imageFixture);
     await page.locator('form.admin-form button[type="submit"]').click();
     await expect(page).toHaveURL(/\/admin\/news\/?$/);
@@ -155,6 +165,15 @@ test.describe('ciclo editorial E2E', () => {
     expect(authorizedImage.headers()['content-type']).toMatch(/^image\//);
     expect(authorizedImage.headers()['cache-control']).toContain('private');
     await expect(page.locator('input[name="image_alt"]')).toHaveValue('Imagen de prueba editorial');
+
+    await page.goto('/noticias/');
+    const publicCard = page.locator('article.news-card', { hasText: title });
+    await expect(publicCard).toBeVisible();
+    const publicImageUrl = await publicCard.locator('img').getAttribute('src');
+    expect(publicImageUrl).toMatch(/^\/noticias\/media\/\?id=\d+$/);
+    const publicImage = await page.request.get(publicImageUrl);
+    expect(publicImage.status()).toBe(200);
+    expect(publicImage.headers()['content-type']).toMatch(/^image\//);
 
     const guestContext = await browser.newContext();
     try {

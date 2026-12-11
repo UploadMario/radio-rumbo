@@ -145,3 +145,4 @@ npm run build
 ```
 
 DonWeb no necesita Node. Subir `public/assets/dist/` junto con el resto del proyecto preparado. No subir `node_modules/` ni `.npm-cache/`.
+La publicación de noticias utiliza portadas privadas servidas por PHP, por lo que el hosting debe conservar `fileinfo` y permisos de lectura sobre `storage/` sin convertirlo en document root. Las campañas institucionales solo aceptan rutas locales de imagen (`assets` o `uploads`) y no requieren Node/Vite en producción: se despliegan los artefactos generados en `public/assets/dist/`.

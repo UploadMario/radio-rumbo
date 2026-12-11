@@ -93,6 +93,43 @@ final class NewsServiceTest extends TestCase
         self::assertSame('published', $published[0]['status']);
     }
 
+    public function testPublicQueryExcludesFuturePublishedNews(): void
+    {
+        $service = $this->service();
+        $result = $service->create([
+            'title' => 'Publicación futura',
+            'summary' => 'Resumen',
+            'body' => 'Contenido',
+            'category' => 'Huancayo',
+            'status' => 'published',
+            'published_at' => date('Y-m-d\\TH:i:s', time() + 86400),
+        ], 1);
+
+        self::assertTrue($result['ok']);
+        self::assertCount(0, $service->published());
+        self::assertNull($service->findPublishedBySlug((string) $result['data']['slug']));
+    }
+
+    public function testFindPublishedBySlugReturnsOnlyVisibleArticle(): void
+    {
+        $service = $this->service();
+        $result = $service->create([
+            'title' => 'Publicación visible',
+            'summary' => 'Resumen',
+            'body' => 'Contenido',
+            'category' => 'Huancayo',
+            'status' => 'published',
+        ], 1);
+
+        self::assertTrue($result['ok']);
+        $article = $service->findPublishedBySlug((string) $result['data']['slug']);
+        self::assertIsArray($article);
+        self::assertSame('published', $article['status']);
+
+        $this->pdo->exec("UPDATE news SET status = 'archived' WHERE slug = 'publicacion-visible'");
+        self::assertNull($service->findPublishedBySlug('publicacion-visible'));
+    }
+
     public function testUpdateWithoutUploadPreservesExistingImageReference(): void
     {
         $service = $this->service();

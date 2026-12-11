@@ -8,6 +8,8 @@ Plataforma web administrable para Radio Rumbo, construida como un monolito PHP M
 - Reproductor global HTML5 configurable desde `settings`.
 - Panel administrativo protegido por sesión, CSRF, rate limiting y roles `Super Admin` y `Admin`.
 - CRUD operativo para noticias, programación, equipo, banners, avisos urgentes, mensajes y configuración.
+
+Las noticias publicadas se muestran en la portada y en la sección Noticias cuando su fecha es efectiva; Facebook permanece como fuente complementaria. Las campañas institucionales pueden configurarse desde el panel, pero permanecen desactivadas por defecto.
 - Banners con validación de imagen, nombres aleatorios y almacenamiento no ejecutable.
 - Auditoría administrativa y logging sanitizado en `storage/logs/`.
 - CSS y JavaScript modulares en `src/`, compilados a `public/assets/dist/` mediante Vite.

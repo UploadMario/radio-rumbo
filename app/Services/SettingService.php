@@ -38,6 +38,12 @@ final class SettingService
             'WHATSAPP_PUBLICIDAD' => '',
             'RADIO_EMAIL' => '',
             'RADIO_ABOUT' => '',
+            'campaign_popup_enabled' => '0',
+            'campaign_popup_id' => '',
+            'campaign_popup_image_url' => '',
+            'campaign_popup_image_alt' => '',
+            'campaign_popup_start_at' => '',
+            'campaign_popup_end_at' => '',
         ];
 
         return array_merge($defaults, array_intersect_key($this->settingRepository()->all(), $defaults));
@@ -179,6 +185,12 @@ final class SettingService
             'history' => $defaults['history'] ?? '',
             'first_song' => $defaults['first_song'] ?? '',
             'about' => $about,
+            'campaign_popup_enabled' => $settings['campaign_popup_enabled'] ?? '0',
+            'campaign_popup_id' => $settings['campaign_popup_id'] ?? '',
+            'campaign_popup_image_url' => $settings['campaign_popup_image_url'] ?? '',
+            'campaign_popup_image_alt' => $settings['campaign_popup_image_alt'] ?? '',
+            'campaign_popup_start_at' => $settings['campaign_popup_start_at'] ?? '',
+            'campaign_popup_end_at' => $settings['campaign_popup_end_at'] ?? '',
         ];
     }
 

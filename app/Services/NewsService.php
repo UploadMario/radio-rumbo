@@ -34,6 +34,14 @@ final class NewsService
         return $this->repository()->published();
     }
 
+    /**
+     * @return array<string, mixed>|null
+     */
+    public function findPublishedBySlug(string $slug): ?array
+    {
+        return $this->repository()->findPublishedBySlug($slug);
+    }
+
     /** @return list<array<string, mixed>> */
     public function publishedDemo(): array
     {
