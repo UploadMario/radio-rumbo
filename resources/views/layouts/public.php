@@ -10,6 +10,7 @@ $allowedViews = [
     'home',
     'live',
     'news',
+    'news-detail',
     'podcasts',
     'schedule',
     'team',
@@ -33,7 +34,8 @@ $canonicalUrl = $appUrl . $canonicalPath;
 $descriptions = [
     'home' => 'Radio Rumbo, la radio que se ve. Audio, video, noticias y programación desde Huancayo para el Valle del Mantaro.',
     'live' => 'Escucha y mira Radio Rumbo en vivo desde Huancayo: señal online, video digital y publicaciones recientes.',
-    'news' => 'Publicaciones recientes y noticias de Radio Rumbo desde su página oficial de Facebook.',
+    'news' => 'Noticias publicadas por Radio Rumbo y novedades de su página oficial de Facebook.',
+    'news-detail' => 'Noticia publicada por Radio Rumbo.',
     'schedule' => 'Programación radial de Radio Rumbo para Huancayo y la región Junín.',
     'team' => 'Equipo de Radio Rumbo, medio local multiplataforma de Huancayo.',
     'advertising-contact' => 'Anuncia con Radio Rumbo y conecta tu marca con Huancayo y la región Junín.',
@@ -86,6 +88,9 @@ $logoUrl = $appUrl . '/assets/img/radio-rumbo-logo-full-web.png';
     </main>
     <?php require dirname(__DIR__) . '/partials/footer.php'; ?>
     <?php require dirname(__DIR__) . '/partials/floating-player.php'; ?>
+    <?php $campaignPopup = rr_campaign_popup($station); if ($campaignPopup !== null): ?>
+        <?php require dirname(__DIR__) . '/partials/campaign-popup.php'; ?>
+    <?php endif; ?>
     <script type="module" src="/assets/dist/assets/main.js"></script>
 </body>
 </html>

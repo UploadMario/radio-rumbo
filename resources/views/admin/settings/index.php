@@ -29,6 +29,14 @@ $fields = [
         'WHATSAPP_PUBLICIDAD' => 'WhatsApp de publicidad',
         'RADIO_EMAIL' => 'Correo institucional',
     ],
+    'Campaña institucional (opcional)' => [
+        'campaign_popup_enabled' => 'Activar campaña (0/1)',
+        'campaign_popup_id' => 'Identificador de campaña',
+        'campaign_popup_image_url' => 'Ruta local de la imagen',
+        'campaign_popup_image_alt' => 'Texto alternativo',
+        'campaign_popup_start_at' => 'Inicio (AAAA-MM-DD HH:MM)',
+        'campaign_popup_end_at' => 'Fin (AAAA-MM-DD HH:MM)',
+    ],
 ];
 $adminHeader = [
     'eyebrow' => 'Sistema',
@@ -49,8 +57,9 @@ $adminHeader = [
         <?php foreach ($fields as $section => $sectionFields): ?>
             <h2><?= $e($section) ?></h2>
             <?php foreach ($sectionFields as $key => $label): ?>
+                <?php $fieldValue = (string) ($values[$key] ?? ''); if (str_ends_with($key, '_at')) { $fieldValue = str_replace(' ', 'T', $fieldValue); } ?>
                 <label><?= $e($label) ?>
-                    <input type="text" name="<?= $e($key) ?>" value="<?= $e((string) ($values[$key] ?? '')) ?>" <?= !$canEdit ? 'readonly' : '' ?>>
+                    <input type="<?= str_ends_with($key, '_at') ? 'datetime-local' : 'text' ?>" name="<?= $e($key) ?>" value="<?= $e($fieldValue) ?>" <?= !$canEdit ? 'readonly' : '' ?>>
                     <?php if (isset($errors[$key])): ?><small><?= $e((string) $errors[$key]) ?></small><?php endif; ?>
                 </label>
             <?php endforeach; ?>

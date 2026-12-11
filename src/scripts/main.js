@@ -3,6 +3,7 @@ import './navigation.js';
 import './motion.js';
 import './media.js';
 import './player.js';
+import './campaign-popup.js';
 
 const bannerCarousels = document.querySelectorAll('[data-banner-carousel]');
 
