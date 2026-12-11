@@ -390,3 +390,25 @@ Incluye Home, En Vivo, Noticias, Programación, Equipo y Publicidad/Contacto en 
 - Motion continúa siendo la biblioteca de animación efectiva; GSAP permanece como cambio local sin staging y sin imports.
 - La campaña no se activa ni incorpora imagen institucional hasta contar con un recurso aprobado.
 - Falta ejecutar la regresión pública/administrativa con el entorno E2E y revisar capturas de las nuevas superficies antes de solicitar aprobación visual humana.
+
+### 04E.8 — revisión visual y aceptación técnica (ciclo posterior)
+
+- Se inspeccionaron mediante Playwright las seis páginas públicas en móvil (375), tablet (768) y escritorio (1366). Las capturas persistentes están en `C:\Users\doger\.codex\visualizations\2026\11\07\01a1b70b-d252-7443-adfd-053affab3705\radio-rumbo-04e8-review\`, con índice `index.html` y comparación contra el paquete 04E.6.
+- La inspección visual detectó que las acciones `Leer noticia` heredaban el tratamiento de botones secundarios oscuros y perdían legibilidad sobre las tarjetas claras. Se corrigió el componente compartido `src/styles/components/cards.css` con superficie clara, borde semántico y estado hover; no se añadieron parches por página.
+- La regresión de contraste quedó cubierta en `tests/e2e/public.spec.js` y se ejecutó en los tres viewports.
+- GSAP no tenía imports ni uso en `src/`, `app/`, vistas o pruebas. Se retiró exclusivamente con `npm uninstall gsap`; Motion, Splide, FilePond, Vite y Playwright permanecen instalados.
+
+#### Validación ejecutada
+
+- Playwright público: **54/54 aprobadas**, incluidos los nuevos contrastes de Noticias.
+- PHPUnit con PHP 8.4.27: **99 pruebas / 194 aserciones**.
+- PHPStan nivel 6: **0 errores**.
+- PHPCS, `composer validate --strict` y Vite: aprobados.
+- La regresión administrativa autenticada y las capturas de módulos poblados requieren todavía el procedimiento MariaDB E2E descartable; no se atribuye aquí ningún resultado histórico.
+
+#### Especificación de campaña institucional
+
+- Imagen: ruta local validada bajo `/assets/` o `/uploads/`; formatos PNG, JPG/JPEG o WebP.
+- Recomendación: 1200×675 px (16:9), hasta 5 MB según las políticas de imagen existentes; se sirve sin recorte y con texto alternativo obligatorio.
+- Sustitución: Super Admin cambia ruta, texto alternativo y ventana desde Configuración; la campaña permanece desactivada hasta aprobar la imagen navideña.
+- Activación: establecer identificador, imagen, texto alternativo, fechas válidas y `campaign_popup_enabled=1`; el popup usa la zona horaria America/Lima y se muestra una vez por sesión.

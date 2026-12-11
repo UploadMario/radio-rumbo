@@ -35,4 +35,4 @@ La campaña institucional opcional se configura desde Settings y permanece desac
 
 ## Frontend y despliegue
 
-El frontend usa CSS y JavaScript modulares propios, tokens y Vite opcional para desarrollo. DonWeb recibe los assets ya compilados; PHP no requiere Node en producción. La guía operativa está en `docs/deployment/donweb.md`.
+El frontend usa CSS y JavaScript modulares propios, tokens y Vite opcional para desarrollo. Motion es la única biblioteca de animación efectiva; Splide gestiona carruseles y FilePond la carga visual de archivos. GSAP no forma parte de las dependencias vigentes. DonWeb recibe los assets ya compilados; PHP no requiere Node en producción. La guía operativa está en `docs/deployment/donweb.md`.

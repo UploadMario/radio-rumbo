@@ -111,6 +111,29 @@ test('publicidad mantiene contraste en acciones secundarias', async ({ page }) =
   expect(finalContrast).toBeGreaterThanOrEqual(4.5);
 });
 
+test('las noticias públicas mantienen contraste en sus acciones', async ({ page }) => {
+  await page.goto('/noticias/', { waitUntil: 'domcontentloaded' });
+  const link = page.locator('.news-card .btn-soft').first();
+  await expect(link).toBeVisible();
+
+  const styles = await link.evaluate((element) => {
+    const computed = getComputedStyle(element);
+    return { color: computed.color, background: computed.backgroundColor };
+  });
+  const parseRgb = (value) => value.match(/([\d.]+)/g).slice(0, 3).map(Number).map((channel) => {
+    const normalized = channel / 255;
+    return normalized <= 0.03928 ? normalized / 12.92 : ((normalized + 0.055) / 1.055) ** 2.4;
+  });
+  const [red, green, blue] = parseRgb(styles.color);
+  const [backgroundRed, backgroundGreen, backgroundBlue] = parseRgb(styles.background);
+  const textLuminance = 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+  const backgroundLuminance = 0.2126 * backgroundRed + 0.7152 * backgroundGreen + 0.0722 * backgroundBlue;
+  const contrast = (Math.max(textLuminance, backgroundLuminance) + 0.05)
+    / (Math.min(textLuminance, backgroundLuminance) + 0.05);
+
+  expect(contrast).toBeGreaterThanOrEqual(4.5);
+});
+
 test('los embeds externos describen su contenido con referencias válidas', async ({ page }) => {
   for (const route of ['/noticias/', '/en-vivo/']) {
     await page.goto(route, { waitUntil: 'domcontentloaded' });
