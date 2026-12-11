@@ -412,3 +412,19 @@ Incluye Home, En Vivo, Noticias, Programación, Equipo y Publicidad/Contacto en 
 - Recomendación: 1200×675 px (16:9), hasta 5 MB según las políticas de imagen existentes; se sirve sin recorte y con texto alternativo obligatorio.
 - Sustitución: Super Admin cambia ruta, texto alternativo y ventana desde Configuración; la campaña permanece desactivada hasta aprobar la imagen navideña.
 - Activación: establecer identificador, imagen, texto alternativo, fechas válidas y `campaign_popup_enabled=1`; el popup usa la zona horaria America/Lima y se muestra una vez por sesión.
+
+### 04E.8 — cierre funcional y revisión visual (2026-12-10)
+
+- Se ejecutó una MariaDB 10.4.32 temporal con datadir, puerto y credenciales ficticias independientes; la suite crítica administrativa (autenticación, RBAC, banners, noticias, sesiones y multimedia) terminó en **72/72** y la regresión completa en **144/144**, con un worker y los tres viewports. El servidor y el datadir fueron detenidos y eliminados; `radio_rumbo` permaneció intacta.
+- Se generaron **45 capturas autenticadas** (dashboards y módulos permitidos de Super Admin, Admin y Editorial, más popup temporal) en `C:\Users\doger\.codex\visualizations\2026\11\07\01a1b70b-d252-7443-adfd-053affab3705\radio-rumbo-04e8-review\authenticated\`. El índice persistente `index.html` reúne las superficies públicas y administrativas.
+- La revisión visual descubrió que los enlaces de acciones del encabezado administrativo se mostraban como enlaces nativos: `admin.css` no importaba el componente compartido de botones y éste no definía su bloque base fuera del CSS público. Se corrigió `src/styles/admin.css` y `src/styles/components/buttons.css`; la comprobación Playwright del bundle confirmó altura mínima de 44 px y padding compartido. Se evitó aplicar `display` global a `button` para no reactivar el toggle de navegación desktop.
+- La captura del popup utiliza exclusivamente `/uploads/e2e/banners/e2e-popup-<id>.png`, un recurso temporal eliminado al finalizar. La configuración permanente de campaña sigue sin activarse y se conserva la ruta administrativa documentada arriba.
+
+#### Validación final de este ciclo
+
+- Playwright público: **54/54 aprobadas** tras la corrección del componente compartido.
+- PHPUnit con PHP 8.4.27: **99 pruebas / 194 aserciones**.
+- PHPStan nivel 6: **0 errores**; PHPCS y `composer validate --strict`: aprobados.
+- Vite: compilación correcta (`admin.css` 23.55 kB; `main.css` 54.60 kB).
+- `git diff --check`: sin errores; sólo advertencias CRLF de Windows.
+- La revisión estética final de las capturas queda pendiente de aprobación humana; no se hizo push ni se modificó la base habitual.

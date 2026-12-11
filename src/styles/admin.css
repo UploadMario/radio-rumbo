@@ -2,6 +2,7 @@
 @import "./base.css";
 /* Keep historical admin selectors available without letting them win over the current system. */
 @import "./legacy-admin.css" layer(legacy);
+@import "./components/buttons.css";
 @import "./components/forms.css";
 @import "./components/badges.css";
 @import "./motion.css";
