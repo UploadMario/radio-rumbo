@@ -2,6 +2,9 @@
   --color-brand: #91C82D;
   --color-brand-light: #AAD14A;
   --color-brand-dark: #72A223;
+  --color-accent-coral: #D96F4A;
+  --color-accent-sky: #4F9FA8;
+  --color-accent-gold: #D6A83E;
   --color-bg: #09110C;
   --color-surface: #FFFFFF;
   --color-surface-soft: #F4F7F1;
@@ -12,6 +15,7 @@
   --color-border-strong: rgba(9, 17, 12, 0.18);
   --color-surface-raised: #FFFFFF;
   --color-surface-muted: #E8EEE7;
+  --color-surface-warm: #FFF9F1;
   --color-text-strong: #17271B;
   --color-text-subtle: #536258;
   --color-admin-bg: #EEF2EC;

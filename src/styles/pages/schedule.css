@@ -42,10 +42,24 @@
   padding-bottom: var(--space-7);
 }
 
+.schedule-page-title {
+  animation: schedule-intro-in 520ms var(--ease-out, ease-out) both;
+}
+
+@keyframes schedule-intro-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
 .schedule-day-filter {
   position: sticky;
   top: 86px;
   z-index: 4;
+  display: flex;
+  flex-wrap: nowrap;
+  overflow-x: auto;
+  scrollbar-gutter: stable;
+  scroll-snap-type: inline proximity;
   padding: var(--space-2);
   margin-bottom: var(--space-4);
   background: rgba(244, 247, 241, 0.86);
@@ -56,6 +70,7 @@
 
 .schedule-day-filter a {
   display: inline-flex;
+  flex: 0 0 auto;
   gap: 6px;
   align-items: center;
   justify-content: center;
@@ -64,7 +79,20 @@
   color: var(--color-text);
   text-decoration: none;
   border-radius: var(--radius-pill);
+  scroll-snap-align: start;
   transition: background var(--transition-fast), color var(--transition-fast), box-shadow var(--transition-fast);
+}
+
+.schedule-day-filter a:first-child {
+  margin-inline-start: auto;
+}
+
+.schedule-day-filter a:last-child {
+  margin-inline-end: auto;
+}
+
+.schedule-day-icon {
+  flex: 0 0 auto;
 }
 
 .schedule-day-filter a:hover {
@@ -116,6 +144,14 @@
   border-bottom: 1px solid rgba(9, 17, 12, 0.08);
   border-radius: 0;
   box-shadow: none;
+  transition: background var(--transition-fast), transform var(--transition-fast);
+}
+
+.schedule-timeline article:hover {
+  position: relative;
+  z-index: 1;
+  background: var(--color-surface-warm, #fff9f1);
+  transform: translateX(3px);
 }
 
 .schedule-timeline article > div {
@@ -151,6 +187,10 @@
   border-radius: 0;
 }
 
+.schedule-time-icon {
+  color: var(--color-brand-dark);
+}
+
 .schedule-timeline time::before {
   position: absolute;
   top: 50%;
@@ -179,6 +219,35 @@
   content: "hasta ";
 }
 
+.schedule-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.5rem;
+  align-items: center;
+  color: var(--color-text-muted);
+}
+
+.schedule-meta-icon {
+  flex: 0 0 auto;
+  color: var(--color-accent-sky, #4f9fa8);
+}
+
+.schedule-meta-divider {
+  color: var(--color-accent-gold, #d6a83e);
+  font-weight: 900;
+}
+
+.schedule-live-pill {
+  display: inline-flex;
+  gap: 0.35rem;
+  align-items: center;
+  white-space: nowrap;
+}
+
+.schedule-live-icon {
+  flex: 0 0 auto;
+}
+
 .schedule-timeline .is-live {
   background:
     linear-gradient(90deg, rgba(145, 200, 45, 0.16), rgba(255, 255, 255, 0) 62%),
@@ -198,6 +267,7 @@
 
   .schedule-timeline article {
     grid-template-columns: 1fr;
+    gap: var(--space-3);
   }
 
   .schedule-timeline time {
@@ -206,7 +276,20 @@
     padding: 0 var(--space-3);
   }
 
+  .schedule-day-filter a:first-child,
+  .schedule-day-filter a:last-child {
+    margin-inline: 0;
+  }
+
   .schedule-global-actions .btn {
     flex: 1 1 13rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .schedule-page-title,
+  .schedule-timeline article {
+    animation: none;
+    transition: none;
   }
 }

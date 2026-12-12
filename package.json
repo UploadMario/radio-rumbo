@@ -13,6 +13,7 @@
     "vite": "^8.3.5"
   },
   "dependencies": {
+    "@phosphor-icons/core": "2.1.1",
     "@splidejs/splide": "^4.1.4",
     "filepond": "^4.32.14",
     "filepond-plugin-file-validate-size": "^2.2.8",

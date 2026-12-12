@@ -94,7 +94,7 @@ $publicNews = is_array($publicNews ?? null) ? $publicNews : [];
         </div>
         <p>Noticias publicadas por Radio Rumbo y novedades de Facebook oficial.</p>
     </div>
-    <div class="container editorial-news-grid editorial-news-grid--single">
+    <div class="container editorial-news-grid home-news-grid <?= count($publicNews) > 1 ? 'home-news-grid--multiple' : 'home-news-grid--single' ?>">
         <?php foreach (array_slice($publicNews, 0, 3) as $item): ?>
         <article class="news-card featured-editorial">
             <?php if ((string) ($item['image_path'] ?? '') !== ''): ?><img src="/noticias/media/?id=<?= (int) $item['id'] ?>" alt="<?= $e((string) ($item['image_alt'] ?? $item['title'] ?? '')) ?>" width="640" height="360" loading="lazy" decoding="async"><?php endif; ?>

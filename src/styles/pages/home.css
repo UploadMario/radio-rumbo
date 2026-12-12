@@ -17,6 +17,13 @@
   text-wrap: balance;
 }
 
+.home-hero {
+  background:
+    radial-gradient(circle at 90% 14%, color-mix(in srgb, var(--color-accent-coral) 26%, transparent), transparent 28%),
+    radial-gradient(circle at 12% 88%, color-mix(in srgb, var(--color-accent-sky) 20%, transparent), transparent 25%),
+    linear-gradient(135deg, rgba(9, 17, 12, 0.99), rgba(22, 42, 28, 0.96));
+}
+
 .home-hero .hero-copy p {
   max-width: var(--content-measure);
 }
@@ -73,9 +80,33 @@
   cursor: default;
 }
 
-.editorial-news-grid--single {
+.home-news-grid {
+  grid-template-columns: minmax(0, 1.35fr) minmax(260px, 0.65fr);
+  align-items: stretch;
+}
+
+.home-news-grid--single {
   grid-template-columns: minmax(0, 760px);
   justify-content: center;
+}
+
+.home-news-grid--multiple .news-card:first-of-type {
+  grid-row: span 2;
+  min-height: 100%;
+}
+
+.home-news-grid--multiple .news-card:not(:first-of-type) {
+  min-height: 240px;
+  padding: var(--space-4);
+}
+
+.home-news-grid--multiple .news-card:not(:first-of-type) h3 {
+  font-size: clamp(1.35rem, 2.2vw, 1.85rem);
+}
+
+.home-news-grid .home-news-link {
+  grid-column: 1 / -1;
+  justify-content: flex-end;
 }
 
 .live-video-card--home {
@@ -96,7 +127,13 @@
   background: linear-gradient(110deg, transparent, rgba(170, 209, 74, 0.1), transparent);
   filter: blur(18px);
   opacity: 0.75;
+  animation: hero-glow 16s ease-in-out infinite alternate;
   pointer-events: none;
+}
+
+@keyframes hero-glow {
+  from { transform: translate3d(-3%, 0, 0) scale(0.98); }
+  to { transform: translate3d(3%, 2%, 0) scale(1.04); }
 }
 
 .hero-section > .container,
@@ -140,6 +177,10 @@
   .live-video-card--home .live-video-shell {
     min-height: 0;
   }
+
+  .home-news-grid--multiple {
+    grid-template-columns: minmax(0, 1.15fr) minmax(220px, 0.85fr);
+  }
 }
 
 @media (max-width: 620px) {
@@ -151,5 +192,23 @@
 
   .home-hero .hero-copy h1 {
     font-size: clamp(2.35rem, 12vw, 3.5rem);
+  }
+
+  .home-news-grid--multiple {
+    grid-template-columns: 1fr;
+  }
+
+  .home-news-grid--multiple .news-card:first-of-type {
+    grid-row: auto;
+  }
+
+  .home-news-grid .home-news-link {
+    justify-content: flex-start;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-section::before {
+    animation: none;
   }
 }

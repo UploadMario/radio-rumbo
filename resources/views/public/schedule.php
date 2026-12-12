@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Helpers\IconHelper;
+
 $programs = is_array($programs ?? null) ? $programs : [];
 $dayLabels = is_array($dayLabels ?? null) ? $dayLabels : [];
 $selectedDay = is_string($selectedDay ?? null) ? $selectedDay : 'lunes';
@@ -25,6 +27,7 @@ $now = (new DateTimeImmutable('now', new DateTimeZone('America/Lima')))->format(
                 href="/programacion/?dia=<?= $e((string) $value) ?>"
                 <?= $value === $selectedDay ? 'aria-current="page"' : '' ?>
             >
+                <?= IconHelper::svg('calendar', '', 16, 'schedule-day-icon') ?>
                 <span><?= $e((string) $day) ?></span>
                 <?php if ($value === $todayKey): ?><small>Hoy</small><?php endif; ?>
             </a>
@@ -50,15 +53,21 @@ $now = (new DateTimeImmutable('now', new DateTimeZone('America/Lima')))->format(
             ?>
             <article class="<?= $isLive ? 'is-live' : '' ?>">
                 <time>
+                    <?= IconHelper::svg('clock', '', 18, 'schedule-time-icon') ?>
                     <span><?= $e(substr((string) $program['start_time'], 0, 5)) ?></span>
                     <small><?= $e(substr((string) $program['end_time'], 0, 5)) ?></small>
                 </time>
                 <div>
                     <h2><?= $e((string) $program['name']) ?></h2>
-                    <p><?= $e((string) ($program['host'] ?? $program['host_name'] ?? 'Cabina Radio Rumbo')) ?> - <?= $e((string) ($program['category'] ?: 'Programación')) ?></p>
+                    <p class="schedule-meta">
+                        <?= IconHelper::svg('microphone', '', 17, 'schedule-meta-icon') ?>
+                        <span><?= $e((string) ($program['host'] ?? $program['host_name'] ?? 'Cabina Radio Rumbo')) ?></span>
+                        <span class="schedule-meta-divider" aria-hidden="true">·</span>
+                        <span><?= $e((string) ($program['category'] ?: 'Programación')) ?></span>
+                    </p>
                     <?php if ((string) ($program['summary'] ?? '') !== ''): ?><p><?= $e((string) $program['summary']) ?></p><?php endif; ?>
                 </div>
-                <?php if ($isLive): ?><span class="live-pill">En vivo ahora</span><?php endif; ?>
+                <?php if ($isLive): ?><span class="live-pill schedule-live-pill"><?= IconHelper::svg('radio', '', 16, 'schedule-live-icon') ?>En vivo ahora</span><?php endif; ?>
             </article>
         <?php endforeach; ?>
     </div>

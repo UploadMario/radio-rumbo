@@ -41,6 +41,24 @@
   will-change: transform;
 }
 
+[data-player-icon] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.player-icon-pause {
+  display: none;
+}
+
+[data-player-icon].is-playing .player-icon-play {
+  display: none;
+}
+
+[data-player-icon].is-playing .player-icon-pause {
+  display: block;
+}
+
 .player-logo {
   width: 48px;
   height: 36px;

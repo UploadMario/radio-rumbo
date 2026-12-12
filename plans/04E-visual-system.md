@@ -428,3 +428,103 @@ Incluye Home, En Vivo, Noticias, Programación, Equipo y Publicidad/Contacto en 
 - Vite: compilación correcta (`admin.css` 23.55 kB; `main.css` 54.60 kB).
 - `git diff --check`: sin errores; sólo advertencias CRLF de Windows.
 - La revisión estética final de las capturas queda pendiente de aprobación humana; no se hizo push ni se modificó la base habitual.
+
+### 04E — refinamiento visual y experiencia interactiva: footer (2026-12-12)
+
+#### Corrección implementada
+
+- La revisión de las capturas confirmó que las señales, los enlaces de navegación y las redes sociales compartían un tratamiento de «chip», sin comunicar si eran información o acciones.
+- `resources/views/partials/footer.php` conserva las frecuencias como indicadores no interactivos, convierte los canales configurados válidos a enlaces `tel:`, `mailto:` o WhatsApp, y añade marcas visuales accesibles para cada red HTTPS configurada. No se inventan contactos ni se modifican valores de estación.
+- `src/styles/components/footer.css` concentra la jerarquía del footer, el espaciado responsive, los estados hover/focus-visible, los objetivos táctiles y la diferenciación cromática de redes. Se elimina la duplicación de estilos del footer en `public-shell.css` sin tocar reglas de navegación.
+- `tests/e2e/public.spec.js` añade una regresión que verifica la semántica de señales, los protocolos de contacto, la identificación de redes y la protección de enlaces externos.
+- Vite regeneró `public/assets/dist/assets/main.css`; no se modificó `main.js` ni se incorporaron dependencias.
+
+#### Criterios aplicados
+
+- Modern Web Guidance (guías `accessibility`, `html`, `css-layout` y `form-factor-adaptation`): landmarks y roles con nombre, enlaces nativos, orden DOM, foco visible, objetivos de 44 px en puntero táctil, reflow desde 320 px y `scroll-padding` existente para el reproductor fijo.
+- Design Taste, Expressive, Immersive, Storytelling, Editorial, Friendly, Contemporary, Professional y Premium: una jerarquía clara, contraste alto, señales sin affordance de acción, energía cromática limitada a las redes y microinteracciones discretas con reducción de movimiento.
+
+#### Validación de esta sesión
+
+- PHP 8.4.27: sintaxis de `footer.php` correcta.
+- Vite: compilación correcta (`main.css` 57.90 kB).
+- PHPCS (`composer lint`): aprobado.
+- `composer validate --strict`: aprobado.
+- `git diff --check`: sin errores; solo advertencias CRLF propias de Windows.
+- PHPUnit con PHP 8.4.27: **99 pruebas / 194 aserciones aprobadas**; PHPStan nivel 6: **0 errores**. La ejecución fuera del aislamiento fue puntual y no modificó archivos ni datos.
+- Playwright público: **57/57 aprobadas** en móvil, tablet y escritorio. El caso de carrusel dejó de depender de `networkidle` y espera el DOM más la inicialización funcional de Splide; los embeds externos no bloquean la regresión.
+- Tras ajustar el límite de dígitos de WhatsApp, la prueba específica del footer volvió a aprobar **3/3** viewports.
+- Capturas completas posteriores disponibles fuera del repositorio en `C:\Users\doger\.codex\visualizations\2026\11\07\01a1b70b-d252-7443-adfd-053affab3705\radio-rumbo-04e8-review\footer-after\` (18 archivos, seis páginas × tres viewports).
+
+#### Pendientes
+
+- Revisar las capturas `footer-after` frente al paquete 04E.6/04E.8 y solicitar aprobación visual humana; la validación automatizada no sustituye ese criterio.
+- Mantener 04E pendiente de aprobación visual humana; esta unidad no modifica proveedores, audio, TEVE, bases, credenciales ni la campaña institucional.
+
+### 04E — dirección artística e iconografía institucional (2026-12-12)
+
+#### Implementación
+
+- Se incorporó `@phosphor-icons/core` 2.1.1 como dependencia local y se distribuyó únicamente el subconjunto de SVG utilizado en `public/assets/icons/phosphor/`. No se carga una biblioteca desde CDN ni se aceptan nombres de iconos desde datos administrables.
+- `app/Helpers/IconHelper.php` centraliza un catálogo cerrado, valida tamaños, escapa etiquetas accesibles y devuelve SVG local con `currentColor`; los iconos decorativos quedan ocultos para lectores de pantalla.
+- Header, footer, reproductor flotante y navegación administrativa usan la misma gramática visual: señal, menú, redes, contacto, reproducción/pausa, secciones y acciones de sesión. La funcionalidad de audio, navegación, permisos y enlaces no cambia.
+- Los controles del reproductor conservan un fallback visible sin JavaScript y alternan play/pausa mediante clases, sin insertar símbolos tipográficos ambiguos. La barra administrativa mantiene etiquetas de texto y añade iconos como apoyo visual.
+
+#### Criterios aplicados
+
+- Taste/Expressive/Immersive/Storytelling/Editorial/Friendly/Professional/Premium/Contemporary: iconografía consistente, reconocimiento rápido de acciones y ritmo visual sobrio, sin emojis ni adornos competitivos.
+- Modern Web Guidance y Web Design Guidelines: SVG local con `aria-hidden` cuando es decorativo, nombres accesibles en controles, `currentColor` para contraste contextual, foco visible y ausencia de dependencia JavaScript para comunicar acciones esenciales.
+
+#### Pendiente de validación
+
+- Vite: compilación correcta; se actualizaron `main.css`, `main.js` y `admin.css` servidos desde `public/assets/dist/assets/`.
+- PHPUnit con PHP 8.4.27: **102 pruebas / 203 aserciones aprobadas**, incluidas tres pruebas unitarias del catálogo cerrado.
+- PHPStan nivel 6: **0 errores**; PHPCS y `composer validate --strict`: aprobados.
+- Playwright público: **60/60 aprobadas** en móvil, tablet y escritorio. La regresión cubre los SVG locales del header/footer/reproductor y mantiene el login público sin autenticación.
+- `git diff --check`: aprobado (solo advertencias de normalización CRLF propias de Windows).
+- La regresión administrativa autenticada no se ejecutó en este ciclo; el marcado y estilos del sidebar se validaron por sintaxis y compilación. Las capturas nuevas deberán conservarse fuera del repositorio; la aprobación estética humana de 04E continúa pendiente.
+
+### 04E — refinamiento avanzado de composición (2026-12-12)
+
+- Home deja de forzar una columna única para noticias: con más de un registro usa una composición editorial protagonista/secundarias y mantiene un estado de una sola tarjeta sin filas vacías. El hero incorpora acentos coral y azul verdoso sobre la identidad verde, además de un movimiento ambiental CSS reducido automáticamente con `prefers-reduced-motion`.
+- En Vivo jerarquiza audio y Facebook con columnas asimétricas, superficies semánticas y bordes de estado; no cambia el iframe TEVE, la URL ni el comportamiento del audio.
+- Noticias adopta una primera tarjeta editorial destacada y secundarias más compactas, con reflow a una columna en móvil. Publicidad/Contacto diferencia visualmente canales mediante iconos Phosphor y superficies cálidas sin alterar los enlaces.
+- Equipo recibe una superficie editorial clara con acentos cromáticos alternados y tratamiento adaptable para cantidades impares. El dashboard administrativo incorpora iconos en métricas, acciones rápidas y módulos sin sustituir etiquetas textuales ni permisos.
+- La dirección visual resultante usa `#91C82D`, `#72A223`, `#09110C` y `#F7F8F3` como base, con `--color-accent-coral`, `--color-accent-sky`, `--color-accent-gold` y `--color-surface-warm` como tokens semánticos limitados.
+- Motion continúa cubriendo la entrada escalonada del hero, microinteracciones del reproductor y transiciones del dock. La animación ambiental añadida es CSS y respeta reducción de movimiento; no se reinstala GSAP porque este ciclo no necesita timelines SVG ni coordinación que justifique duplicar el runtime.
+
+#### Validación pendiente de este ciclo
+
+- PHP 8.4.27: sintaxis correcta en las vistas modificadas.
+- Vite: compilación correcta; `main.css` quedó en 62.05 kB y `admin.css` en 24.44 kB.
+- PHPUnit: **102 pruebas / 203 aserciones aprobadas**; PHPStan nivel 6: **0 errores**; PHPCS y `composer validate --strict`: aprobados.
+- Playwright público: **60/60 aprobadas** en móvil, tablet y escritorio, incluyendo reflow a 320 px, iconografía y nuevas superficies de Home/Contacto.
+- Se inspeccionaron capturas completas actualizadas de Home, Noticias y Publicidad/Contacto en `C:\Projects\radio-rumbo\test-results\` (artefactos ignorados por Git). La regresión administrativa autenticada y las capturas de módulos poblados siguen requiriendo el MariaDB temporal validado; no se inició ninguna base ni se modificaron datos reales.
+- Se hizo un único intento del lanzador autenticado con `scripts/run-e2e.ps1 -Port 8083`; quedó bloqueado antes de iniciar servidor por la ausencia de `E2E_EDITORIAL_EMAIL` en el almacén DPAPI. No se realizaron solicitudes de login ni escrituras de pruebas.
+- `git diff --check`: aprobado, con las advertencias CRLF habituales de Windows.
+
+### 04E — refinamiento de Programación y dashboard (2026-12-12)
+
+#### Implementación
+
+- Programación conserva los enlaces GET y los horarios originales, pero ahora presenta una línea temporal con iconos locales de calendario, reloj, micrófono y señal; el estado «En vivo ahora» combina texto, icono y acento de color sin depender solo del color.
+- El selector de días se mantiene como navegación semántica, con scroll horizontal, `scroll-snap-type: inline proximity` y objetivos táctiles estables cuando los siete días no caben. No se reordenan enlaces ni se introduce un patrón de tabs que altere la navegación del documento.
+- Las entradas de la parrilla tienen una transición de énfasis discreta y el modo `prefers-reduced-motion: reduce` elimina animación y transición. El estado vacío continúa siendo visible cuando no hay programas.
+- El dashboard administrativo usa una rejilla `auto-fit` para que las métricas se adapten al número real de permisos de cada rol; las tarjetas mantienen altura y alineación coherentes sin inventar estadísticas. Las acciones rápidas conservan sus etiquetas, iconos y permisos efectivos.
+- La regresión pública se hizo robusta frente a estados vacíos legítimos: contraste de Noticias valida la tarjeta cuando existe y, si no, verifica el estado editorial y el fallback de Facebook; Programación valida iconos cuando hay parrilla y el estado vacío cuando no la hay.
+
+#### Criterios aplicados
+
+- Modern Web Guidance (`responsive-design`, `css-layout`, `tabs`, `navbar`, `scroll-entry-exit-effects`): se utilizan `flex` con `gap`, `overflow-x: auto`, `scroll-snap`, tamaños intrínsecos, iconos decorativos con texto visible, animaciones CSS progresivas y `prefers-reduced-motion`. No se usa `overflow: hidden` para ocultar desbordamientos ni se adopta un tablist artificial para navegación por días.
+- Design Taste, Expressive, Immersive, Editorial, Storytelling, Premium, Contemporary, Friendly y Professional: ritmo cronológico, jerarquía de programa/horario/conductor, acentos cromáticos funcionales y microinteracciones contenidas que no compiten con el reproductor.
+
+#### Validación ejecutada
+
+- Sintaxis PHP de `resources/views/public/schedule.php`: correcta.
+- Vite: compilación correcta (`main.css` 63.38 kB; `admin.css` 24.68 kB).
+- PHPUnit con PHP 8.4.27: **102 pruebas / 203 aserciones aprobadas**.
+- PHPStan nivel 6: **0 errores**; PHPCS y `composer validate --strict`: aprobados.
+- Playwright público: **60/60 aprobadas** en móvil, tablet y escritorio.
+- Regresión autenticada temporal: **150/150 aprobadas** con MariaDB 10.4.32 temporal, `radio_rumbo_e2e`, tres roles, un worker y tres viewports. Se validaron autenticación, RBAC, banners, noticias, multimedia, sesiones, reproductor y contenido representativo. Base, usuario, servidor y datadir temporales fueron eliminados; `radio_rumbo` no se tocó.
+- Evidencia visual persistente: `C:\Users\doger\AppData\Local\RadioRumbo\04e8-refinamiento-2026-12-12\index.html` con 72 capturas (30 públicas en 320/375/768/1366/1920 y 42 administrativas de Super Admin, Admin y Editorial en 375/768/1366). La campaña popup institucional no se activó.
+- `git diff --check`: sin errores; solo advertencias de normalización CRLF propias de Windows.

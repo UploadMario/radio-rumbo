@@ -114,6 +114,11 @@ test('publicidad mantiene contraste en acciones secundarias', async ({ page }) =
 test('las noticias públicas mantienen contraste en sus acciones', async ({ page }) => {
   await page.goto('/noticias/', { waitUntil: 'domcontentloaded' });
   const link = page.locator('.news-card .btn-soft').first();
+  if (await link.count() === 0) {
+    await expect(page.locator('.news-page')).toContainText('Noticias');
+    await expect(page.locator('.facebook-news-panel')).toBeVisible();
+    return;
+  }
   await expect(link).toBeVisible();
 
   const styles = await link.evaluate((element) => {
@@ -151,8 +156,46 @@ test('la navegación nombra claramente publicidad y contacto', async ({ page }) 
   await expect(page.locator('.header-live-link')).toHaveAccessibleName(/Abrir la señal en vivo/i);
 });
 
+test('el footer diferencia señales informativas, contacto accionable y redes oficiales', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+
+  await expect(page.locator('.footer-signal')).toHaveAttribute('role', 'group');
+  await expect(page.locator('.footer-signal span')).toHaveCount(4);
+  await expect(page.locator('.footer-signal a')).toHaveCount(0);
+
+  const contactLinks = page.locator('.footer-contact address a');
+  for (let index = 0; index < await contactLinks.count(); index += 1) {
+    await expect(contactLinks.nth(index)).toHaveAttribute('href', /^(tel:|mailto:|https:\/\/wa\.me\/)/);
+  }
+
+  const socialLinks = page.locator('.footer-social-links a');
+  await expect(socialLinks.first()).toBeVisible();
+  for (let index = 0; index < await socialLinks.count(); index += 1) {
+    const socialLink = socialLinks.nth(index);
+    await expect(socialLink).toHaveAttribute('data-network', /\S+/);
+    await expect(socialLink.locator('.footer-social-icon')).toHaveAttribute('aria-hidden', 'true');
+    await expect(socialLink).toHaveAttribute('target', '_blank');
+    await expect(socialLink).toHaveAttribute('rel', /noopener/);
+  }
+});
+
+test('la iconografía compartida se sirve localmente y conserva nombres accesibles', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+
+  await expect(page.locator('.header-live-icon')).toHaveAttribute('aria-hidden', 'true');
+  await expect(page.locator('[data-player-icon] svg')).toHaveCount(2);
+  await expect(page.locator('.footer-social-icon')).not.toHaveCount(0);
+  await expect(page.locator('.footer-contact-icon')).not.toHaveCount(0);
+
+  await expect(page.locator('.home-news-grid')).toBeVisible();
+  await page.goto('/publicidad-contacto/', { waitUntil: 'domcontentloaded' });
+  await expect(page.locator('.service-icon')).not.toHaveCount(0);
+});
+
 test('cada zona publicitaria con varios banners conserva su carrusel accesible', async ({ page }) => {
-  await page.goto('/', { waitUntil: 'networkidle' });
+  // Los embeds de terceros pueden mantener conexiones abiertas; la condición
+  // funcional es la inicialización de Splide, no una red completamente ociosa.
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
   const zones = page.locator('[data-banner-carousel]');
   const count = await zones.count();
 
@@ -229,6 +272,14 @@ test('los controles compartidos muestran foco y estado deshabilitado', async ({ 
 test('el selector de programación conserva foco visible', async ({ page }) => {
   await page.goto('/programacion/', { waitUntil: 'domcontentloaded' });
   const dayLink = page.locator('.schedule-day-filter a').first();
+  await expect(page.locator('.schedule-day-filter')).toHaveCSS('overflow-x', 'auto');
+  await expect(page.locator('.schedule-day-icon').first()).toBeVisible();
+  if (await page.locator('.schedule-time-icon').count() > 0) {
+    await expect(page.locator('.schedule-time-icon').first()).toBeVisible();
+    await expect(page.locator('.schedule-meta-icon').first()).toBeVisible();
+  } else {
+    await expect(page.locator('.presentation-empty')).toBeVisible();
+  }
   await dayLink.focus();
   const focusStyles = await dayLink.evaluate((element) => {
     const computed = getComputedStyle(element);

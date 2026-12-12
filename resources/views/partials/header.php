@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Helpers\IconHelper;
+
 $navItems = [
     'home' => ['label' => 'Inicio', 'href' => '/'],
     'en-vivo' => ['label' => 'En vivo', 'href' => '/en-vivo/'],
@@ -19,10 +21,11 @@ $navItems = [
         </a>
         <div class="header-actions">
             <a class="header-live-link" href="/en-vivo/" aria-label="Abrir la señal en vivo">
-                <span aria-hidden="true">●</span>
+                <?= IconHelper::svg('broadcast', '', 18, 'header-live-icon') ?>
                 <span>En vivo</span>
             </a>
             <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="main-nav">
+                <?= IconHelper::svg('list', '', 20, 'nav-toggle-icon') ?>
                 Menú
             </button>
         </div>

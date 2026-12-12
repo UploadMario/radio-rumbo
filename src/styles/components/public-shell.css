@@ -30,10 +30,18 @@ html {
   white-space: nowrap;
 }
 
-.header-live-link span:first-child {
+.header-live-icon {
+  flex: 0 0 auto;
   color: var(--color-brand-light);
-  font-size: 0.72rem;
-  line-height: 1;
+}
+
+.nav-toggle {
+  align-items: center;
+  gap: 0.45rem;
+}
+
+.nav-toggle-icon {
+  flex: 0 0 auto;
 }
 
 .header-live-link:hover {
@@ -109,32 +117,6 @@ html {
   min-height: var(--control-height);
 }
 
-.footer-nav ul {
-  display: grid;
-  gap: 2px;
-  padding: 0;
-  margin: 0;
-  list-style: none;
-}
-
-.footer-nav a {
-  display: inline-flex;
-  align-items: center;
-  min-block-size: 36px;
-}
-
-.footer-social-links {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 8px;
-  margin-top: var(--space-3);
-}
-
-.footer-social-links a {
-  min-block-size: 36px;
-  padding-inline: 12px;
-}
-
 .site-main > section,
 .site-main > .section-light {
   min-width: 0;
@@ -147,9 +129,7 @@ html {
 }
 
 @media (pointer: coarse) {
-  .header-live-link,
-  .footer-nav a,
-  .footer-social-links a {
+  .header-live-link {
     min-block-size: 44px;
   }
 }

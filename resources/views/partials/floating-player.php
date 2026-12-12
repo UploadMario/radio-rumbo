@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Helpers\IconHelper;
 use App\Helpers\UrlHelper;
 
 $audioUrl = is_string($station['stream_audio_url'] ?? null) ? $station['stream_audio_url'] : '';
@@ -33,7 +34,10 @@ $programSchedule = (string) ($currentProgram['schedule'] ?? 'Horario por confirm
 
     <div class="player-center" aria-label="Controles principales">
         <button class="player-play" type="button" data-player-toggle aria-label="Reproducir o pausar Radio Rumbo en vivo">
-            <span data-player-icon>▶</span>
+            <span data-player-icon aria-hidden="true">
+                <?= IconHelper::svg('play', '', 24, 'player-icon-play') ?>
+                <?= IconHelper::svg('pause', '', 24, 'player-icon-pause') ?>
+            </span>
         </button>
         <div class="audio-waves" aria-hidden="true">
             <span></span><span></span><span></span><span></span><span></span>

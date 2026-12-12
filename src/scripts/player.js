@@ -82,7 +82,7 @@ import { animate } from 'motion';
     function syncButtons() {
         document.body.classList.toggle('is-paused', !state.isPlaying);
         icons.forEach((icon) => {
-            icon.textContent = state.isPlaying ? 'II' : '\u25B6';
+            icon.classList.toggle('is-playing', state.isPlaying);
         });
         buttons.forEach((button) => {
             button.setAttribute('aria-pressed', state.isPlaying ? 'true' : 'false');

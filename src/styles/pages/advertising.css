@@ -9,6 +9,17 @@
   min-height: 0;
 }
 
+.presentation-promo-icon {
+  display: grid;
+  width: 56px;
+  height: 56px;
+  place-items: center;
+  color: var(--color-bg);
+  background: var(--color-brand-light);
+  border-radius: 18px;
+  box-shadow: 0 12px 30px rgba(145, 200, 45, 0.2);
+}
+
 .presentation-promo h2 {
   margin-top: 0;
   font-size: clamp(1.45rem, 2.4vw, 2rem);
@@ -26,7 +37,25 @@
 
 .service-card {
   min-height: 180px;
+  grid-template-rows: auto auto 1fr auto;
+  background: linear-gradient(145deg, rgba(255, 255, 255, 0.98), var(--color-surface-warm));
 }
+
+.service-icon {
+  display: grid;
+  width: 48px;
+  height: 48px;
+  margin-bottom: var(--space-2);
+  place-items: center;
+  color: var(--color-bg);
+  background: var(--color-brand-light);
+  border-radius: 16px;
+}
+
+.service-icon--phone { background: #c6e7dc; }
+.service-icon--email { background: #f5d9b0; }
+.service-icon--social { background: #c9d9f5; }
+.service-icon--location { background: #f3c5bd; }
 
 .service-card .btn-soft {
   color: var(--color-text);

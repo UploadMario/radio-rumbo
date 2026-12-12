@@ -50,6 +50,26 @@
   transition: background var(--transition-fast), color var(--transition-fast), border-color var(--transition-fast);
 }
 
+.admin-sidebar nav a > span {
+  flex: 1;
+  color: inherit;
+  font-size: inherit;
+}
+
+.admin-nav-icon,
+.admin-action-icon {
+  flex: 0 0 auto;
+  display: inline-block;
+  color: currentColor;
+}
+
+.admin-sidebar nav a,
+.admin-account a,
+.admin-account button,
+.admin-mobile-toggle {
+  gap: 0.55rem;
+}
+
 .admin-sidebar nav a:hover,
 .admin-sidebar nav .is-active {
   color: #0d170f;
@@ -179,6 +199,32 @@
   transform: translateY(-1px);
 }
 
+.dashboard-actions .btn,
+.module-links a {
+  gap: 0.55rem;
+}
+
+.dashboard-actions .btn {
+  min-block-size: 2.75rem;
+}
+
+.module-links a {
+  grid-template-columns: auto 1fr;
+  grid-template-rows: auto auto;
+}
+
+.module-links a .module-link-icon {
+  grid-row: 1 / span 2;
+  align-self: start;
+  margin-top: 2px;
+  color: var(--color-brand-dark);
+}
+
+.module-links a strong,
+.module-links a span {
+  grid-column: 2;
+}
+
 .module-links span {
   color: #637267;
   font-size: .88rem;
@@ -203,6 +249,20 @@
   box-shadow: 0 12px 30px rgba(24, 43, 28, .08);
 }
 
+.admin-stat-label {
+  display: flex;
+  gap: 0.55rem;
+  align-items: center;
+  color: var(--color-text-subtle);
+  font-size: 0.82rem;
+  font-weight: 800;
+  letter-spacing: 0.02em;
+}
+
+.admin-stat-icon {
+  color: var(--color-brand-dark);
+}
+
 .admin-panel h2 {
   margin-top: 0;
   color: var(--color-text-strong);
@@ -211,6 +271,20 @@
 
 .admin-stats article {
   border-top: 3px solid var(--color-brand);
+}
+
+.admin-stats {
+  grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr));
+}
+
+.admin-stats article {
+  display: grid;
+  min-block-size: 9rem;
+  align-content: start;
+}
+
+.admin-stats article small {
+  margin-block-start: auto;
 }
 
 .admin-stats strong {

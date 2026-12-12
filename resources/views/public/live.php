@@ -53,7 +53,7 @@ $coverage = is_string($station['coverage'] ?? null) ? $station['coverage'] : 'Va
     </div>
 </section>
 
-<section class="container live-media-grid">
+<section class="container live-media-grid live-media-grid--featured">
     <article class="media-card" data-audio-status-root>
         <span class="section-kicker">Radio en vivo</span>
         <h2>Audio de Radio Rumbo</h2>

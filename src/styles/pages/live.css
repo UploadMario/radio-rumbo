@@ -47,7 +47,34 @@
   border-radius: var(--radius-lg);
 }
 
+.live-media-grid--featured {
+  grid-template-columns: minmax(280px, 0.82fr) minmax(0, 1.18fr);
+  align-items: stretch;
+}
+
+.live-media-grid--featured .media-card {
+  min-height: 100%;
+  align-content: center;
+  background:
+    radial-gradient(circle at 92% 8%, rgba(79, 159, 168, 0.18), transparent 30%),
+    linear-gradient(160deg, #ffffff, var(--color-surface-warm));
+  border-top: 4px solid var(--color-accent-sky);
+}
+
+.live-media-grid--featured > div {
+  min-width: 0;
+}
+
+.live-media-grid--featured .facebook-news-panel {
+  height: 100%;
+  border-top: 4px solid var(--color-brand);
+}
+
 @media (max-width: 960px) {
+  .live-media-grid--featured {
+    grid-template-columns: 1fr;
+  }
+
   .live-panel {
     grid-template-columns: 1fr;
     min-height: auto;
