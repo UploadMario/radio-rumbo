@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Helpers\SecurityHelper;
+use App\Validators\BannerValidator;
 
 $errors = is_array($errors ?? null) ? $errors : [];
 $old = is_array($old ?? null) ? $old : [];
@@ -37,7 +38,7 @@ $adminHeader = [
     <form class="admin-form" action="<?= $e($action) ?>" method="post" enctype="multipart/form-data">
         <input type="hidden" name="_csrf_token" value="<?= $e(SecurityHelper::csrfToken()) ?>">
         <label>Nombre interno de campaña<input name="title" required value="<?= $e((string) ($old['title'] ?? '')) ?>"><?php if (isset($errors['title'])): ?><small><?= $e((string) $errors['title']) ?></small><?php endif; ?></label>
-        <label>Texto alternativo<textarea name="subtitle" rows="2" maxlength="255"><?= $e((string) ($old['subtitle'] ?? '')) ?></textarea><small>Se conserva como referencia editorial; la pieza gráfica es la única salida pública.</small></label>
+        <label>Texto alternativo<textarea name="subtitle" rows="2" maxlength="255"><?= $e((string) ($old['subtitle'] ?? '')) ?></textarea><small>Describe la imagen para lectores de pantalla. No se muestra como texto superpuesto.</small></label>
         <label>Imagen manual o URL HTTPS<input name="image_path" value="<?= $e((string) ($old['image_path'] ?? '')) ?>"><?php if (isset($errors['image_path'])): ?><small><?= $e((string) $errors['image_path']) ?></small><?php endif; ?></label>
         <?php require dirname(__DIR__) . '/partials/media-field.php'; ?>
         <label>Enlace opcional HTTPS<input type="url" name="link_url" value="<?= $e((string) ($old['link_url'] ?? '')) ?>"><?php if (isset($errors['link_url'])): ?><small><?= $e((string) $errors['link_url']) ?></small><?php endif; ?></label>

@@ -33,7 +33,12 @@ final class BannerServiceTest extends TestCase
     public function testListsActiveBannersOnly(): void
     {
         $service = new BannerService(new Banner($this->pdo));
-        $service->create(['title' => 'Activo', 'position' => 'home_middle', 'status' => 'active']);
+        $service->create([
+            'title' => 'Activo',
+            'image_path' => '/uploads/e2e/banners/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp',
+            'position' => 'home_middle',
+            'status' => 'active',
+        ]);
         $service->create(['title' => 'Borrador', 'position' => 'home_middle', 'status' => 'draft']);
 
         self::assertCount(1, $service->active());
@@ -44,23 +49,24 @@ final class BannerServiceTest extends TestCase
         $service = new BannerService(new Banner($this->pdo));
         $firstResult = $service->create([
             'title' => 'Primero',
-            'image_path' => '/uploads/e2e/banners/shared.png',
+            'image_path' => '/uploads/e2e/banners/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp',
             'position' => 'home_middle',
             'status' => 'active',
         ]);
         $first = (int) ($firstResult['id'] ?? 0);
         self::assertGreaterThan(0, $first);
 
-        self::assertFalse($service->imageReferencedElsewhere('/uploads/e2e/banners/shared.png', $first));
+        $sharedPath = '/uploads/e2e/banners/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp';
+        self::assertFalse($service->imageReferencedElsewhere($sharedPath, $first));
 
         $service->create([
             'title' => 'Segundo',
-            'image_path' => '/uploads/e2e/banners/shared.png',
+            'image_path' => $sharedPath,
             'position' => 'home_middle',
             'status' => 'active',
         ]);
 
-        self::assertTrue($service->imageReferencedElsewhere('/uploads/e2e/banners/shared.png', $first));
+        self::assertTrue($service->imageReferencedElsewhere($sharedPath, $first));
         self::assertFalse($service->imageReferencedElsewhere('/uploads/e2e/banners/other.png', $first));
     }
 }

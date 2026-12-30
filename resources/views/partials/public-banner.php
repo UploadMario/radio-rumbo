@@ -17,7 +17,7 @@ $hasCarousel = count($filteredBanners) > 1;
             <?php
             $imagePath = trim((string) ($banner['image_path'] ?? ''));
             $linkUrl = trim((string) ($banner['link_url'] ?? ''));
-            $imageAlt = trim((string) ($banner['title'] ?? 'Publicidad de Radio Rumbo'));
+            $imageAlt = trim((string) ($banner['subtitle'] ?? '')) ?: trim((string) ($banner['title'] ?? 'Publicidad de Radio Rumbo'));
             ?>
             <?php if ($hasCarousel): ?><li class="splide__slide"><?php endif; ?>
             <article class="public-banner-card">

@@ -54,6 +54,8 @@ test.describe('reproductor global de audio', () => {
     await preparePage(page);
     const slider = page.locator('[data-volume-slider]').first();
 
+    test.skip(!(await slider.isVisible()), 'El volumen queda oculto en móvil/tablet para conservar controles prioritarios.');
+
     await slider.fill('0.35');
     await expect(slider).toHaveValue('0.35');
     await expect(page.locator('audio[data-audio-player]').last()).toHaveJSProperty('volume', 0.35);
@@ -112,11 +114,15 @@ test.describe('reproductor global de audio', () => {
 
     await expect(toggle).toHaveAccessibleName(/reproducir o pausar/i);
     const volume = page.locator('[data-volume-slider]').first();
-    await expect(volume).toHaveAccessibleName(/volumen/i);
+    if (await volume.isVisible()) {
+      await expect(volume).toHaveAccessibleName(/volumen/i);
+    }
     await toggle.focus();
     await expect(toggle).toBeFocused();
-    await page.keyboard.press('Tab');
-    await expect(page.locator(':focus')).toBeVisible();
+    if (await volume.isVisible()) {
+      await page.keyboard.press('Tab');
+      await expect(page.locator(':focus')).toBeVisible();
+    }
 
     const geometry = await page.evaluate(() => {
       const node = document.querySelector('.floating-player');

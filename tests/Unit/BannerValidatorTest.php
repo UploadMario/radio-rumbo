@@ -13,6 +13,7 @@ final class BannerValidatorTest extends TestCase
     {
         $errors = (new BannerValidator())->validate([
             'title' => 'Publicidad local',
+            'image_path' => '/assets/img/campaign.webp',
             'position' => 'home_middle',
             'status' => 'active',
             'link_url' => 'https://example.com',
@@ -35,5 +36,28 @@ final class BannerValidatorTest extends TestCase
 
         self::assertArrayHasKey('status', $errors);
         self::assertArrayHasKey('end_at', $errors);
+    }
+
+    public function testRejectsPublishedBannerWithoutValidImage(): void
+    {
+        $errors = (new BannerValidator())->validate([
+            'title' => 'Publicidad local',
+            'position' => 'home_middle',
+            'status' => 'active',
+        ]);
+
+        self::assertArrayHasKey('image_path', $errors);
+    }
+
+    public function testAcceptsPrivateBannerUploadPath(): void
+    {
+        $errors = (new BannerValidator())->validate([
+            'title' => 'Publicidad local',
+            'image_path' => '/uploads/e2e/banners/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp',
+            'position' => 'home_middle',
+            'status' => 'active',
+        ]);
+
+        self::assertArrayNotHasKey('image_path', $errors);
     }
 }

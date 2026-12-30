@@ -170,7 +170,7 @@ final class BannerController
                     $this->sessions()->flash('success', 'Banner archivado.');
                 }
             } catch (Throwable) {
-                $this->sessions()->flash('success', 'No se pudo completar la accion.');
+                $this->sessions()->flash('error', 'No se pudo completar la accion.');
             }
         }
 
@@ -230,7 +230,7 @@ final class BannerController
         }
 
         if ($item === null) {
-            $this->sessions()->flash('success', 'El banner solicitado no esta disponible.');
+            $this->sessions()->flash('error', 'El banner solicitado no esta disponible.');
             $this->redirect('/admin/banners/');
         }
 

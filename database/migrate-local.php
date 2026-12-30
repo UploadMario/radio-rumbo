@@ -22,6 +22,11 @@ $fail = static function (string $message): never {
     exit(1);
 };
 $apply = in_array('--apply', $argv, true);
+$dryRun = in_array('--dry-run', $argv, true);
+$failIfBothModes = $apply && $dryRun;
+if ($failIfBothModes) {
+    $fail('usa --dry-run o --apply, no ambos a la vez.');
+}
 $appEnv = strtolower(trim($env('APP_ENV')));
 $dbName = trim($env('DB_DATABASE'));
 $host = trim($env('DB_HOST', '127.0.0.1'));
@@ -137,6 +142,43 @@ $operations = [];
 $add = static function (string $label, string $sql) use (&$operations): void {
     $operations[] = ['label' => $label, 'sql' => $sql];
 };
+
+$profileColumns = $columns($pdo, 'program_profiles');
+if ($profileColumns === []) {
+    $add('Crear program_profiles', "CREATE TABLE program_profiles (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        name VARCHAR(140) NOT NULL,
+        slug VARCHAR(160) NOT NULL UNIQUE,
+        cover_path VARCHAR(255) NULL,
+        cover_alt VARCHAR(180) NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci");
+    $profileColumns = array_fill_keys(['id', 'name', 'slug', 'cover_path', 'cover_alt'], []);
+} else {
+    foreach (['id', 'name', 'slug', 'cover_path', 'cover_alt'] as $required) {
+        if (!isset($profileColumns[$required])) {
+            $fail("program_profiles existe pero falta {$required}.");
+        }
+    }
+}
+
+$programColumns = $columns($pdo, 'programs');
+if (!isset($programColumns['program_profile_id'])) {
+    $add('Añadir programs.program_profile_id', 'ALTER TABLE programs ADD COLUMN program_profile_id INT UNSIGNED NULL AFTER slug');
+}
+$profileForeignKeys = $pdo->query(
+    "SELECT CONSTRAINT_NAME FROM information_schema.TABLE_CONSTRAINTS
+     WHERE CONSTRAINT_SCHEMA = DATABASE() AND TABLE_NAME = 'programs'
+     AND CONSTRAINT_NAME = 'fk_programs_profile' AND CONSTRAINT_TYPE = 'FOREIGN KEY'"
+)->fetchAll(PDO::FETCH_COLUMN);
+if ($profileForeignKeys === []) {
+    $add('Crear fk_programs_profile', 'ALTER TABLE programs ADD CONSTRAINT fk_programs_profile FOREIGN KEY (program_profile_id) REFERENCES program_profiles(id) ON DELETE SET NULL');
+}
+$profileIndexes = $indexColumns($pdo, 'programs');
+if (!isset($profileIndexes['idx_programs_profile'])) {
+    $add('Crear idx_programs_profile', 'CREATE INDEX idx_programs_profile ON programs (program_profile_id)');
+}
 
 $roles = $pdo->query('SELECT name, COUNT(*) total FROM roles GROUP BY name')->fetchAll(PDO::FETCH_KEY_PAIR);
 foreach ($roles as $role => $total) {

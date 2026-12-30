@@ -54,6 +54,7 @@ test.describe('ciclo E2E de banners', () => {
   test('rechaza campos obligatorios antes de persistir', async ({ page }) => {
     await login(page);
     await page.goto('/admin/banners/create/');
+    await page.locator('input[name="title"]').evaluate((element) => element.removeAttribute('required'));
     await page.locator('select[name="status"]').selectOption('active');
     await page.locator('form[enctype="multipart/form-data"] button[type="submit"]').click();
     await expect(page.locator('text=El titulo es obligatorio.')).toBeVisible();

@@ -68,6 +68,17 @@ final class ProgramService
         }
 
         if (!$this->profileRepository()->available()) {
+            if ($upload !== null && (int) ($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                return [
+                    'ok' => false,
+                    'errors' => [
+                        'image' => 'La carátula no puede procesarse porque la identidad multimedia no está disponible.',
+                    ],
+                    'id' => null,
+                    'data' => $data,
+                ];
+            }
+
             return ['ok' => true, 'errors' => [], 'id' => $this->repository()->create($data), 'data' => $data];
         }
 
@@ -125,6 +136,16 @@ final class ProgramService
         }
 
         if (!$this->profileRepository()->available()) {
+            if ($upload !== null && (int) ($upload['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_NO_FILE) {
+                return [
+                    'ok' => false,
+                    'errors' => [
+                        'image' => 'La carátula no puede procesarse porque la identidad multimedia no está disponible.',
+                    ],
+                    'data' => $data,
+                ];
+            }
+
             $this->repository()->update($id, $data);
 
             return ['ok' => true, 'errors' => [], 'data' => $data];

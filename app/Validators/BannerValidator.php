@@ -41,6 +41,10 @@ final class BannerValidator
             $errors['status'] = 'El estado no es valido.';
         }
 
+        if ($status === 'active' && !$this->validImagePath($imagePath)) {
+            $errors['image_path'] = 'Un banner publicado debe tener una imagen local o HTTPS valida.';
+        }
+
         if ($imagePath !== '' && str_starts_with($imagePath, 'http') && UrlHelper::httpsOrEmpty($imagePath) === '') {
             $errors['image_path'] = 'La imagen externa debe usar https://.';
         }
@@ -54,6 +58,14 @@ final class BannerValidator
         }
 
         return $errors;
+    }
+
+    private function validImagePath(string $imagePath): bool
+    {
+        $pattern = '#^(?:/uploads/(?:e2e/)?banners/[a-f0-9]{32}\.(?:jpg|png|webp)';
+        $pattern .= '|/assets/[A-Za-z0-9._/-]+|https://[^\s]+)$#i';
+
+        return preg_match($pattern, $imagePath) === 1;
     }
 
     /**

@@ -160,7 +160,7 @@ final class ProgramController
                     $this->sessions()->flash('success', 'Programa archivado correctamente.');
                 }
             } catch (Throwable) {
-                $this->sessions()->flash('success', 'No se pudo completar la accion solicitada.');
+                $this->sessions()->flash('error', 'No se pudo completar la accion solicitada.');
             }
         }
 
@@ -240,7 +240,7 @@ final class ProgramController
         }
 
         if ($item === null) {
-            $this->sessions()->flash('success', 'El programa solicitado no esta disponible.');
+            $this->sessions()->flash('error', 'El programa solicitado no esta disponible.');
             $this->redirect('/admin/programs/');
         }
 

@@ -5,6 +5,13 @@
 Fecha de inicio: 2026-12-17
 Estado: implementación inicial validada públicamente; pendiente de validación E2E autenticada.
 
+## Correcciones 04G
+
+- El gestor de banners importa explícitamente `BannerValidator`, exige imagen local o HTTPS para publicar y usa el texto editorial como `alt` público.
+- Las acciones administrativas comunican fallos como errores y no como éxitos.
+- `ProgramService` rechaza una carátula si `program_profiles` no está disponible, evitando confirmar una operación incompleta.
+- `database/migrate-local.php` comprueba y prepara `program_profiles`, la relación con `programs` y su índice de forma idempotente; la aplicación requiere respaldo y autorización separada.
+
 ### Diagnóstico confirmado
 
 - `TeamService` conserva la referencia fotográfica cuando una edición no incluye una nueva carga y elimina/reemplaza archivos únicamente después de persistir el registro. `ImagePolicy` pertenece a `App\Services`; no se confirmó una excepción de importación.
