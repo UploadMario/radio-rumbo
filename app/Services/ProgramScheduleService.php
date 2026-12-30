@@ -52,6 +52,7 @@ final class ProgramScheduleService
         $defaultContent['today_schedule'] = $context['today_schedule'];
         $defaultContent['current_program'] = $context['current_program'];
         $defaultContent['next_program'] = $context['next_program'];
+        $defaultContent['featured_schedule'] = $context['featured_schedule'];
         $defaultContent['program_source'] = $usingDatabase ? 'database' : 'reference';
 
         return $defaultContent;
@@ -110,7 +111,7 @@ final class ProgramScheduleService
 
     /**
      * @param list<array<string, mixed>> $programs
-     * @return array{current_program:array<string,mixed>,next_program:array<string,mixed>|null,today_schedule:list<array<string,mixed>>}
+     * @return array{current_program:array<string,mixed>,next_program:array<string,mixed>|null,today_schedule:list<array<string,mixed>>,featured_schedule:list<array<string,mixed>>}
      */
     public function context(array $programs, string $timezone, ?DateTimeImmutable $now = null): array
     {
@@ -161,6 +162,8 @@ final class ProgramScheduleService
                 'start_time' => $next !== null ? (string) $next['start_time'] : '',
                 'end_time' => $next !== null ? (string) $next['end_time'] : '',
                 'live' => false,
+                'cover_path' => '',
+                'cover_alt' => '',
             ];
         } else {
             $current['live'] = true;
@@ -174,11 +177,60 @@ final class ProgramScheduleService
             $todaySchedule[] = $program;
         }
 
+        $featuredSchedule = $this->featuredSchedule($todaySchedule, $current, $next, $currentTime);
+
         return [
             'current_program' => $current,
             'next_program' => $next,
             'today_schedule' => $todaySchedule,
+            'featured_schedule' => $featuredSchedule,
         ];
+    }
+
+    /**
+     * @param list<array<string, mixed>> $todaySchedule
+     * @param array<string, mixed> $current
+     * @param array<string, mixed>|null $next
+     * @return list<array<string, mixed>>
+     */
+    private function featuredSchedule(array $todaySchedule, array $current, ?array $next, string $currentTime): array
+    {
+        $featured = [];
+        $seen = [];
+        $add = static function (array $program) use (&$featured, &$seen): void {
+            $programName = (string) ($program['name'] ?? '');
+            $programTime = (string) ($program['start_time'] ?? $program['time'] ?? '');
+            $key = $programName . '|' . $programTime;
+            if ($key === '|' || isset($seen[$key])) {
+                return;
+            }
+            $seen[$key] = true;
+            $featured[] = $program;
+        };
+
+        if ((bool) ($current['live'] ?? false)) {
+            $add($current);
+        }
+        if ($next !== null) {
+            $add($next);
+        }
+
+        foreach ($todaySchedule as $program) {
+            if (count($featured) >= 4) {
+                break;
+            }
+            if ((string) ($program['start_time'] ?? '') > $currentTime) {
+                $add($program);
+            }
+        }
+
+        if ($featured === []) {
+            foreach (array_slice(array_reverse($todaySchedule), 0, 4) as $program) {
+                $add($program);
+            }
+        }
+
+        return $featured;
     }
 
     public static function todayKey(string $timezone, ?DateTimeImmutable $now = null): string
@@ -312,6 +364,8 @@ final class ProgramScheduleService
             'end_time' => $logicEnd,
             'day_of_week' => self::normalizeDay((string) ($program['day_of_week'] ?? '')) ?? '',
             'live' => $live,
+            'cover_path' => (string) ($program['cover_path'] ?? ''),
+            'cover_alt' => (string) ($program['cover_alt'] ?? ''),
         ];
     }
 

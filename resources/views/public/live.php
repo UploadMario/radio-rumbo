@@ -10,15 +10,30 @@ $facebookPluginUrl = is_string($station['facebook_page_plugin_url'] ?? null) ? $
 $frequencyFm = is_string($station['frequency_fm'] ?? null) ? $station['frequency_fm'] : '91.1 FM';
 $frequencyAm = is_string($station['frequency_am'] ?? null) ? $station['frequency_am'] : '1560 AM';
 $coverage = is_string($station['coverage'] ?? null) ? $station['coverage'] : 'Valle del Mantaro';
+$currentCover = (string) ($currentProgram['cover_path'] ?? '');
+$currentCover = preg_match('#^/uploads/(?:e2e/)?programs/[a-f0-9]{32}\.(?:jpg|png|webp)$#', $currentCover) === 1
+    ? $currentCover
+    : '/assets/img/radio-rumbo-isotype-web.png';
+$currentProgramName = (string) ($currentProgram['name'] ?? 'Programa de Radio Rumbo');
+$currentCoverAlt = trim((string) ($currentProgram['cover_alt'] ?? '')) ?: 'Carátula de ' . $currentProgramName;
+$now = (new DateTimeImmutable('now', new DateTimeZone('America/Lima')))->format('H:i');
+$upcomingPrograms = array_values(array_filter(
+    $schedule,
+    static function (array $program) use ($now): bool {
+        $start = (string) ($program['start_time'] ?? $program['time'] ?? '');
+
+        return $start !== '' && $start > $now && (bool) ($program['live'] ?? false) === false;
+    }
+));
 ?>
 <section class="page-hero live-hero">
     <div class="container live-panel">
         <div class="live-copy">
-            <span class="section-kicker">La radio que se ve</span>
             <h1>Radio Rumbo en vivo</h1>
             <p>Medio multiplataforma con radio, señal online, video digital y redes desde Huancayo.</p>
 
             <div class="program-summary">
+                <?php if ($currentCover !== ''): ?><img class="program-cover program-cover--summary" src="<?= $e($currentCover) ?>" alt="<?= $e($currentCoverAlt) ?>" width="96" height="96" loading="eager" decoding="async"><?php endif; ?>
                 <span>Programa actual</span>
                 <strong><?= $e((string) ($currentProgram['name'] ?? 'Sin programa registrado')) ?></strong>
                 <small><?= $e((string) ($currentProgram['schedule'] ?? 'Horario no disponible')) ?><?= ($currentProgram['host'] ?? '') !== '' ? ' - ' . $e((string) $currentProgram['host']) : '' ?></small>
@@ -55,7 +70,6 @@ $coverage = is_string($station['coverage'] ?? null) ? $station['coverage'] : 'Va
 
 <section class="container live-media-grid live-media-grid--featured">
     <article class="media-card" data-audio-status-root>
-        <span class="section-kicker">Radio en vivo</span>
         <h2>Audio de Radio Rumbo</h2>
         <p>Escucha <?= $e($frequencyFm) ?>, <?= $e($frequencyAm) ?> y la señal online desde el reproductor inferior mientras navegas por la web.</p>
         <strong class="audio-inline-status" data-audio-status-label>Señal disponible</strong>
@@ -63,10 +77,6 @@ $coverage = is_string($station['coverage'] ?? null) ? $station['coverage'] : 'Va
             <p class="audio-status-message" data-audio-status-message hidden>
                 La transmisión de audio no está disponible en este momento. Puede que la radio esté fuera de horario o temporalmente sin señal desde cabina.
             </p>
-            <div class="audio-fallback-actions">
-                <button class="btn btn-primary" type="button" data-player-toggle>Escuchar en vivo</button>
-                <button class="btn btn-soft admin-soft" type="button" data-audio-retry hidden>Reintentar audio</button>
-            </div>
         <?php else: ?>
             <p class="embed-fallback">La señal de audio no está disponible por el momento.</p>
         <?php endif; ?>
@@ -85,14 +95,16 @@ $coverage = is_string($station['coverage'] ?? null) ? $station['coverage'] : 'Va
 <section class="container">
     <div class="section-heading">
         <div>
-            <span class="section-kicker">Sigue la señal</span>
             <h2>Próximos programas</h2>
             <p>Más voces, música e información durante el día.</p>
         </div>
         <a class="btn btn-soft" href="/programacion/">Ver programación completa</a>
     </div>
     <div class="schedule-list">
-        <?php foreach (array_slice($schedule, 1) as $program): ?>
+        <?php if ($upcomingPrograms === []): ?>
+            <div class="presentation-empty"><h3>No hay más emisiones programadas hoy.</h3><p>Consulta la programación semanal para conocer los siguientes horarios.</p></div>
+        <?php endif; ?>
+        <?php foreach (array_slice($upcomingPrograms, 0, 4) as $program): ?>
             <article>
                 <time><?= $e((string) $program['time']) ?></time>
                 <div>

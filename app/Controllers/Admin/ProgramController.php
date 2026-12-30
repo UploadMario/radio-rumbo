@@ -68,7 +68,7 @@ final class ProgramController
 
         if ($errors === []) {
             try {
-                $result = $this->programService()->create($input);
+                $result = $this->programService()->create($input, $this->upload($input));
             } catch (Throwable) {
                 $result = [
                     'ok' => false,
@@ -118,7 +118,7 @@ final class ProgramController
 
         if ($errors === []) {
             try {
-                $result = $this->programService()->update($id, $input);
+                $result = $this->programService()->update($id, $input, $this->upload($input));
             } catch (Throwable) {
                 $result = [
                     'ok' => false,
@@ -183,6 +183,8 @@ final class ProgramController
             'category' => '',
             'is_active' => 1,
             'display_order' => 0,
+            'program_profile_id' => null,
+            'cover_alt' => '',
         ];
     }
 
@@ -209,8 +211,21 @@ final class ProgramController
             'mock' => $mock,
             'old' => $old,
             'pageTitle' => 'Radio Rumbo - ' . $heading,
+            'programProfiles' => $this->programService()->profiles(),
+            'programMediaEnabled' => $this->programService()->mediaAvailable(),
             'user' => $user,
         ]);
+    }
+
+    /**
+     * @param array<string, mixed> $input
+     * @return array<string, mixed>|null
+     */
+    private function upload(array $input): ?array
+    {
+        $upload = $input['_image_upload'] ?? null;
+
+        return is_array($upload) ? $upload : null;
     }
 
     /**

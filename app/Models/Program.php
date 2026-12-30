@@ -9,6 +9,8 @@ use PDO;
 
 final class Program
 {
+    private ?bool $profileSchemaAvailable = null;
+
     public function __construct(private ?PDO $connection = null)
     {
     }
@@ -19,9 +21,8 @@ final class Program
     public function allForAdmin(): array
     {
         $statement = $this->pdo()->query(
-            'SELECT id, name, slug, description, host_name, day_of_week, start_time, end_time,
-                    category, is_active, display_order, created_at, updated_at
-             FROM programs
+            'SELECT ' . $this->selectFields(true) . '
+             FROM programs p ' . $this->profileJoin() . '
              ORDER BY CASE day_of_week
                           WHEN "monday" THEN 1 WHEN "tuesday" THEN 2 WHEN "wednesday" THEN 3
                           WHEN "thursday" THEN 4 WHEN "friday" THEN 5 WHEN "saturday" THEN 6
@@ -39,10 +40,9 @@ final class Program
     public function active(): array
     {
         $statement = $this->pdo()->prepare(
-            'SELECT id, name, slug, description, host_name, day_of_week, start_time, end_time,
-                    category, is_active, display_order
-             FROM programs
-             WHERE is_active = :active
+            'SELECT ' . $this->selectFields(false) . '
+             FROM programs p ' . $this->profileJoin() . '
+             WHERE p.is_active = :active
              ORDER BY CASE day_of_week
                           WHEN "monday" THEN 1 WHEN "tuesday" THEN 2 WHEN "wednesday" THEN 3
                           WHEN "thursday" THEN 4 WHEN "friday" THEN 5 WHEN "saturday" THEN 6
@@ -61,10 +61,9 @@ final class Program
     public function find(int $id): ?array
     {
         $statement = $this->pdo()->prepare(
-            'SELECT id, name, slug, description, host_name, day_of_week, start_time, end_time,
-                    category, is_active, display_order
-             FROM programs
-             WHERE id = :id
+            'SELECT ' . $this->selectFields(false) . '
+             FROM programs p ' . $this->profileJoin() . '
+             WHERE p.id = :id
              LIMIT 1'
         );
         $statement->execute(['id' => $id]);
@@ -78,13 +77,15 @@ final class Program
      */
     public function create(array $data): int
     {
+        $profileColumn = $this->profileSchemaAvailable() ? ', program_profile_id' : '';
+        $profileValue = $this->profileSchemaAvailable() ? ', :program_profile_id' : '';
         $statement = $this->pdo()->prepare(
             'INSERT INTO programs
                 (name, slug, description, host_name, day_of_week, start_time,
-                 end_time, category, is_active, display_order)
+                 end_time, category, is_active, display_order' . $profileColumn . ')
              VALUES
                 (:name, :slug, :description, :host_name, :day_of_week, :start_time,
-                 :end_time, :category, :is_active, :display_order)'
+                 :end_time, :category, :is_active, :display_order' . $profileValue . ')'
         );
         $statement->execute($this->payload($data));
 
@@ -98,6 +99,7 @@ final class Program
     {
         $payload = $this->payload($data);
         $payload['id'] = $id;
+        $profileUpdate = $this->profileSchemaAvailable() ? ', program_profile_id = :program_profile_id' : '';
 
         $statement = $this->pdo()->prepare(
             'UPDATE programs
@@ -110,7 +112,7 @@ final class Program
                  end_time = :end_time,
                  category = :category,
                  is_active = :is_active,
-                 display_order = :display_order
+                 display_order = :display_order' . $profileUpdate . '
              WHERE id = :id'
         );
         $statement->execute($payload);
@@ -153,7 +155,7 @@ final class Program
      */
     private function payload(array $data): array
     {
-        return [
+        $payload = [
             'name' => (string) $data['name'],
             'slug' => (string) $data['slug'],
             'description' => (string) $data['description'],
@@ -165,6 +167,59 @@ final class Program
             'is_active' => (int) $data['is_active'],
             'display_order' => (int) $data['display_order'],
         ];
+        if ($this->profileSchemaAvailable()) {
+            $payload['program_profile_id'] = ($data['program_profile_id'] ?? null) !== null
+                ? (int) $data['program_profile_id']
+                : null;
+        }
+
+        return $payload;
+    }
+
+    private function profileSchemaAvailable(): bool
+    {
+        if ($this->profileSchemaAvailable !== null) {
+            return $this->profileSchemaAvailable;
+        }
+
+        try {
+            $statement = $this->pdo()->prepare(
+                'SELECT COUNT(*) FROM information_schema.COLUMNS
+                 WHERE TABLE_SCHEMA = DATABASE()
+                   AND TABLE_NAME = :table
+                   AND COLUMN_NAME = :column'
+            );
+            $statement->execute(['table' => 'programs', 'column' => 'program_profile_id']);
+            $column = (int) $statement->fetchColumn() === 1;
+            $statement->execute(['table' => 'program_profiles', 'column' => 'cover_path']);
+            $profile = (int) $statement->fetchColumn() === 1;
+            $this->profileSchemaAvailable = $column && $profile;
+        } catch (\Throwable) {
+            $this->profileSchemaAvailable = false;
+        }
+
+        return $this->profileSchemaAvailable;
+    }
+
+    private function selectFields(bool $withTimestamps): string
+    {
+        $fields = 'p.id, p.name, p.slug, p.description, p.host_name, p.day_of_week, p.start_time,
+                   p.end_time, p.category, p.is_active, p.display_order';
+        if ($withTimestamps) {
+            $fields .= ', p.created_at, p.updated_at';
+        }
+        if ($this->profileSchemaAvailable()) {
+            $fields .= ', p.program_profile_id, profile.cover_path, profile.cover_alt';
+        }
+
+        return $fields;
+    }
+
+    private function profileJoin(): string
+    {
+        return $this->profileSchemaAvailable()
+            ? 'LEFT JOIN program_profiles profile ON profile.id = p.program_profile_id'
+            : '';
     }
 
     /**

@@ -8,10 +8,6 @@
   box-shadow: 0 10px 34px rgba(0, 0, 0, 0.22);
 }
 
-.site-main {
-  overflow: clip;
-}
-
 .container {
   width: min(var(--container-lg), calc(100% - 32px));
 }

@@ -29,12 +29,20 @@ $adminHeader = [
     <div class="admin-table-scroll" tabindex="0" role="region" aria-label="Listado de integrantes">
     <table id="team-table">
         <caption class="admin-visually-hidden">Integrantes del equipo</caption>
-        <thead><tr><th scope="col">Nombre</th><th scope="col">Rol</th><th scope="col">Programa</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
+        <thead><tr><th scope="col">Imagen</th><th scope="col">Nombre</th><th scope="col">Rol</th><th scope="col">Programa</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
         <tbody>
-            <?php if ($items === []): ?><tr><td colspan="5">No hay integrantes registrados todavia.</td></tr><?php endif; ?>
+            <?php if ($items === []): ?><tr><td colspan="6">No hay integrantes registrados todavia.</td></tr><?php endif; ?>
             <?php foreach ($items as $item): ?>
                 <?php $isActive = ((int) $item['is_active']) === 1; ?>
                 <tr data-admin-row data-search-text="<?= $e((string) ($item['name'] ?? '') . ' ' . ($item['role'] ?? '') . ' ' . ($item['program_name'] ?? '')) ?>">
+                    <td data-label="Imagen">
+                        <?php $photoPath = (string) ($item['photo_path'] ?? ''); ?>
+                        <?php if (preg_match('#^/uploads/(?:e2e/)?team/[a-f0-9]{32}\.(?:jpg|png|webp)$#', $photoPath) === 1): ?>
+                            <img class="admin-thumb" src="<?= $e($photoPath) ?>" alt="" width="48" height="48" loading="lazy">
+                        <?php else: ?>
+                            <span class="admin-media-empty">Avatar</span>
+                        <?php endif; ?>
+                    </td>
                     <td data-label="Nombre"><?= $e((string) $item['name']) ?></td>
                     <td data-label="Rol"><?= $e((string) $item['role']) ?></td>
                     <td data-label="Programa"><?= $e((string) $item['program_name']) ?></td>

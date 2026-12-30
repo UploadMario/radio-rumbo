@@ -11,6 +11,7 @@ import { animate } from 'motion';
     const volumeIcons = document.querySelectorAll('[data-volume-icon]');
     const volumeSliders = document.querySelectorAll('[data-volume-slider]');
     const playerShell = document.querySelector('.floating-player');
+    const artNodes = document.querySelectorAll('[data-player-art]');
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     const storage = {
         volume: 'radioVolume',
@@ -164,6 +165,8 @@ import { animate } from 'motion';
         const name = playerShell.getAttribute('data-program-name') || '';
         const host = playerShell.getAttribute('data-program-host') || '';
         const schedule = playerShell.getAttribute('data-program-schedule') || '';
+        const cover = playerShell.getAttribute('data-program-cover') || '/assets/img/radio-rumbo-isotype-web.png';
+        const coverAlt = playerShell.getAttribute('data-program-cover-alt') || '';
         const programNodes = document.querySelectorAll('[data-player-program]');
         const hostNodes = document.querySelectorAll('[data-player-host]');
         const scheduleNodes = document.querySelectorAll('[data-player-schedule]');
@@ -181,6 +184,14 @@ import { animate } from 'motion';
         scheduleNodes.forEach((node) => {
             if (schedule !== '') {
                 node.textContent = schedule;
+            }
+        });
+        artNodes.forEach((node) => {
+            if (node instanceof HTMLImageElement && node.getAttribute('src') !== cover) {
+                node.src = cover;
+            }
+            if (node instanceof HTMLImageElement) {
+                node.alt = coverAlt;
             }
         });
     }
@@ -275,7 +286,6 @@ import { animate } from 'motion';
 
     loadVolumeState();
     refreshProgramCopy();
-    window.setInterval(refreshProgramCopy, 60000);
     setStatus(players.length > 0 ? 'ready' : 'unavailable');
     syncButtons();
 

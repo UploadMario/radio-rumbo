@@ -20,6 +20,7 @@ final class ProgramValidator
         $day = (string) ($input['day_of_week'] ?? '');
         $start = (string) ($input['start_time'] ?? '');
         $end = (string) ($input['end_time'] ?? '');
+        $coverAlt = trim((string) ($input['cover_alt'] ?? ''));
 
         if ($name === '') {
             $errors['name'] = 'El nombre del programa es obligatorio.';
@@ -41,6 +42,10 @@ final class ProgramValidator
 
         if ($this->isTime($start) && $this->isTime($end) && $start === $end) {
             $errors['end_time'] = 'La hora de fin debe ser diferente a la hora de inicio.';
+        }
+
+        if (mb_strlen($coverAlt) > 180) {
+            $errors['cover_alt'] = 'El texto alternativo no debe superar 180 caracteres.';
         }
 
         return $errors;

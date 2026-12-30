@@ -115,6 +115,7 @@ final class BannerController
         $user = $this->requireUser();
         $existing = $this->findOrRedirect($id);
         $oldImagePath = (string) ($existing['image_path'] ?? '');
+        $input['position'] = (string) ($existing['position'] ?? 'home_middle');
         $errors = $this->csrfErrors($input);
         $storedImagePath = null;
         if ($errors === []) {

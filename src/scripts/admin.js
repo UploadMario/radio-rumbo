@@ -1,9 +1,34 @@
 import '../styles/admin.css';
 import './navigation.js';
 
-const mediaInput = document.querySelector('[data-media-image], [data-banner-image]');
+const adminBannerPreviews = document.querySelectorAll('[data-admin-banner-preview]');
 
-if (mediaInput instanceof HTMLInputElement) {
+if (adminBannerPreviews.length > 0) {
+  Promise.all([
+    import('@splidejs/splide'),
+    import('@splidejs/splide/css'),
+  ]).then(([splideModule]) => {
+    const Splide = splideModule.default;
+    adminBannerPreviews.forEach((preview) => {
+      const slideCount = preview.querySelectorAll('.splide__slide').length;
+      new Splide(preview, {
+        type: 'slide',
+        perPage: 1,
+        arrows: slideCount > 1,
+        pagination: slideCount > 1,
+        autoplay: false,
+        rewind: true,
+        keyboard: 'global',
+        reducedMotion: { speed: 0, rewindSpeed: 0, autoplay: false },
+      }).mount();
+    });
+  });
+}
+
+const mediaInputs = [...document.querySelectorAll('[data-media-image], [data-banner-image]')]
+  .filter((input) => input instanceof HTMLInputElement);
+
+if (mediaInputs.length > 0) {
   Promise.all([
     import('filepond'),
     import('filepond-plugin-file-validate-type'),
@@ -18,25 +43,33 @@ if (mediaInput instanceof HTMLInputElement) {
       validateSize.default,
       imagePreview.default,
     );
-    const area = mediaInput.dataset.mediaArea || 'banners';
-    FilePond.create(mediaInput, {
-      allowProcess: false,
-      allowMultiple: false,
-      storeAsFile: true,
-      credits: false,
-      acceptedFileTypes: ['image/jpeg', 'image/png', 'image/webp'],
-      maxFileSize: '5MB',
-      labelIdle: 'Arrastra una imagen o <span class="filepond--label-action">selecciónala</span>',
-      labelFileTypeNotAllowed: 'Formato no permitido. Usa JPG, PNG o WebP.',
-      fileValidateTypeLabelExpectedTypes: 'JPG, PNG o WebP',
-      labelMaxFileSizeExceeded: 'La imagen supera el tamaño máximo.',
-      labelMaxFileSize: 'El máximo permitido es 5 MB.',
-      labelTapToCancel: 'pulsa para cancelar',
-      labelTapToUndo: 'pulsa para deshacer',
-      labelButtonRemoveItem: 'Eliminar imagen',
-      labelButtonAbortItemLoad: 'Cancelar carga',
-      styleButtonRemoveItemPosition: 'button',
-      ariaLabel: area === 'team' ? 'Seleccionar foto del integrante' : 'Seleccionar imagen del banner',
+    mediaInputs.forEach((mediaInput) => {
+      const area = mediaInput.dataset.mediaArea || 'banners';
+      FilePond.create(mediaInput, {
+        allowProcess: false,
+        allowMultiple: false,
+        storeAsFile: true,
+        credits: false,
+        acceptedFileTypes: ['image/jpeg', 'image/png', 'image/webp'],
+        maxFileSize: '5MB',
+        labelIdle: 'Arrastra una imagen o <span class="filepond--label-action">selecciónala</span>',
+        labelFileTypeNotAllowed: 'Formato no permitido. Usa JPG, PNG o WebP.',
+        fileValidateTypeLabelExpectedTypes: 'JPG, PNG o WebP',
+        labelMaxFileSizeExceeded: 'La imagen supera el tamaño máximo.',
+        labelMaxFileSize: 'El máximo permitido es 5 MB.',
+        labelTapToCancel: 'pulsa para cancelar',
+        labelTapToUndo: 'pulsa para deshacer',
+        labelButtonRemoveItem: 'Eliminar imagen',
+        labelButtonAbortItemLoad: 'Cancelar carga',
+        styleButtonRemoveItemPosition: 'button',
+        ariaLabel: area === 'team'
+          ? 'Seleccionar foto del integrante'
+          : area === 'programs'
+            ? 'Seleccionar carátula del programa'
+            : area === 'news'
+              ? 'Seleccionar imagen de portada de la noticia'
+              : 'Seleccionar imagen del banner',
+      });
     });
   });
 }

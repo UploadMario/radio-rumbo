@@ -7,7 +7,6 @@ $facebookUrl = is_string($station['facebook_page_url'] ?? null) ? $station['face
 ?>
 <section class="section-light news-page">
     <div class="container page-title">
-        <span class="section-kicker">Actualidad</span>
         <h1>Noticias</h1>
         <p>Noticias publicadas por el equipo de Radio Rumbo, con Facebook oficial como canal complementario.</p>
     </div>
@@ -21,12 +20,14 @@ $facebookUrl = is_string($station['facebook_page_url'] ?? null) ? $station['face
             <?php foreach ($newsItems as $item): ?>
                 <article class="news-card">
                     <?php if ((string) ($item['image_path'] ?? '') !== ''): ?><img src="/noticias/media/?id=<?= (int) $item['id'] ?>" alt="<?= $e((string) ($item['image_alt'] ?? $item['title'] ?? '')) ?>" width="640" height="360" loading="lazy" decoding="async"><?php endif; ?>
-                    <span><?= $e((string) ($item['category'] ?? 'Actualidad')) ?></span>
+                    <div class="news-card__meta">
+                        <span><?= $e((string) ($item['category'] ?? 'Actualidad')) ?></span>
+                        <?php if ((string) ($item['published_at'] ?? '') !== ''): ?>
+                            <time datetime="<?= $e((string) $item['published_at']) ?>"><?= $e(substr((string) $item['published_at'], 0, 10)) ?></time>
+                        <?php endif; ?>
+                    </div>
                     <h2><?= $e((string) ($item['title'] ?? 'Noticia')) ?></h2>
                     <p><?= $e((string) ($item['summary'] ?? '')) ?></p>
-                    <?php if ((string) ($item['published_at'] ?? '') !== ''): ?>
-                        <time datetime="<?= $e((string) $item['published_at']) ?>"><?= $e(substr((string) $item['published_at'], 0, 10)) ?></time>
-                    <?php endif; ?>
                     <a class="btn btn-soft" href="/noticias/<?= $e((string) ($item['slug'] ?? '')) ?>/">Leer noticia</a>
                 </article>
             <?php endforeach; ?>

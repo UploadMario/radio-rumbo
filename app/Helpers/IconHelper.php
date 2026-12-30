@@ -33,6 +33,7 @@ final class IconHelper
         'pause' => 'pause.svg',
         'pencil' => 'pencil-simple.svg',
         'phone' => 'phone.svg',
+        'plus' => 'plus.svg',
         'play' => 'play.svg',
         'radio' => 'radio.svg',
         'sign-out' => 'sign-out.svg',
@@ -42,6 +43,7 @@ final class IconHelper
         'tiktok' => 'tiktok-logo.svg',
         'users' => 'users.svg',
         'waveform' => 'waveform.svg',
+        'x' => 'x.svg',
         'whatsapp' => 'whatsapp-logo.svg',
         'youtube' => 'youtube-logo.svg',
     ];

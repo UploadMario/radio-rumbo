@@ -8,6 +8,24 @@ $errors = is_array($errors ?? null) ? $errors : [];
 $old = is_array($old ?? null) ? $old : [];
 $action = is_string($action ?? null) ? $action : '/admin/programs/create/';
 $heading = is_string($heading ?? null) ? $heading : 'Programa';
+$programProfiles = is_array($programProfiles ?? null) ? $programProfiles : [];
+$programMediaEnabled = ($programMediaEnabled ?? false) === true;
+$currentCover = (string) ($old['cover_path'] ?? '');
+$currentCover = (preg_match('#^/uploads/(?:e2e/)?programs/[a-f0-9]{32}\\.(?:jpg|png|webp)$#', $currentCover) === 1
+    || (preg_match('#^/assets/[A-Za-z0-9._/-]+$#', $currentCover) === 1 && !str_contains($currentCover, '..')))
+    ? $currentCover
+    : '';
+$mediaArea = 'programs';
+$mediaInputId = 'program-image';
+$mediaLabel = 'Carátula del programa (opcional)';
+$mediaHelpId = 'program-image-help';
+$mediaHelp = 'Arrastra una carátula o selecciónala. JPG, PNG o WebP; máximo 5 MB. Puede compartirse entre emisiones.';
+$mediaPreviewUrl = $currentCover;
+$mediaPreviewAlt = (string) ($old['cover_alt'] ?? 'Carátula del programa');
+$mediaCurrentLabel = 'Carátula actual';
+$mediaRemoveName = 'remove_cover';
+$mediaRemoveLabel = 'Retirar carátula al guardar';
+$mediaError = isset($errors['image']) ? (string) $errors['image'] : '';
 $days = [
     'monday' => 'Lunes',
     'tuesday' => 'Martes',
@@ -28,7 +46,7 @@ $adminHeader = [
 
 <section class="admin-panel">
     <?php if (isset($errors['_form'])): ?><div class="admin-error"><?= $e((string) $errors['_form']) ?></div><?php endif; ?>
-    <form class="admin-form" action="<?= $e($action) ?>" method="post">
+    <form class="admin-form" action="<?= $e($action) ?>" method="post" enctype="multipart/form-data">
         <input type="hidden" name="_csrf_token" value="<?= $e(SecurityHelper::csrfToken()) ?>">
         <?php if (isset($old['id'])): ?><input type="hidden" name="id" value="<?= $e((string) $old['id']) ?>"><?php endif; ?>
 
@@ -42,6 +60,26 @@ $adminHeader = [
         <label>Descripcion
             <textarea name="description" rows="4"><?= $e((string) ($old['description'] ?? '')) ?></textarea>
         </label>
+        <?php if ($programMediaEnabled): ?>
+            <fieldset class="admin-fieldset">
+                <legend>Identidad multimedia</legend>
+                <p class="admin-field-help">Una misma carátula puede compartirse entre varias emisiones del mismo programa.</p>
+                <label>Programa con identidad compartida
+                    <select name="program_profile_id">
+                        <option value="">Crear o conservar identidad propia</option>
+                        <?php foreach ($programProfiles as $profile): ?>
+                            <option value="<?= $e((string) ($profile['id'] ?? '')) ?>" <?= (string) ($old['program_profile_id'] ?? '') === (string) ($profile['id'] ?? '') ? 'selected' : '' ?>><?= $e((string) ($profile['name'] ?? 'Programa')) ?></option>
+                        <?php endforeach; ?>
+                    </select>
+                    <?php if (isset($errors['program_profile_id'])): ?><small><?= $e((string) $errors['program_profile_id']) ?></small><?php endif; ?>
+                </label>
+                <?php require dirname(__DIR__) . '/partials/media-field.php'; ?>
+                <label>Texto alternativo
+                    <input type="text" name="cover_alt" maxlength="180" value="<?= $e((string) ($old['cover_alt'] ?? '')) ?>">
+                    <?php if (isset($errors['cover_alt'])): ?><small><?= $e((string) $errors['cover_alt']) ?></small><?php endif; ?>
+                </label>
+            </fieldset>
+        <?php endif; ?>
         <label>Conductor
             <input type="text" name="host_name" value="<?= $e((string) ($old['host_name'] ?? '')) ?>" placeholder="Conductor principal">
         </label>

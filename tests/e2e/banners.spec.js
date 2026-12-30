@@ -80,7 +80,6 @@ test.describe('ciclo E2E de banners', () => {
     await expect(page.locator('form[enctype="multipart/form-data"] input[name="image"]')).toBeAttached();
     await page.locator('input[name="title"]').fill(title);
     await page.locator('textarea[name="subtitle"]').fill('Fixture aislado');
-    await page.locator('select[name="position"]').selectOption('home_middle');
     await page.locator('select[name="status"]').selectOption('active');
     await page.locator('input[name="image"]').setInputFiles(fixture);
     await page.locator('form[enctype="multipart/form-data"] button[type="submit"]').click();
@@ -105,7 +104,6 @@ test.describe('ciclo E2E de banners', () => {
     await login(page);
     await page.goto('/admin/banners/create/');
     await page.locator('input[name="title"]').fill(title);
-    await page.locator('select[name="position"]').selectOption('home_middle');
     await page.locator('select[name="status"]').selectOption('active');
     await page.locator('input[name="image"]').setInputFiles(fixture);
     await page.locator('form[enctype="multipart/form-data"] button[type="submit"]').click();
@@ -137,7 +135,6 @@ test.describe('ciclo E2E de banners', () => {
     await login(page);
     await page.goto('/admin/banners/create/');
     await page.locator('input[name="title"]').fill(title);
-    await page.locator('select[name="position"]').selectOption('home_middle');
     await page.locator('select[name="status"]').selectOption('active');
     await page.locator('input[name="image"]').setInputFiles(fixture);
     await page.locator('form[enctype="multipart/form-data"] button[type="submit"]').click();

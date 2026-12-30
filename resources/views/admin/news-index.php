@@ -31,14 +31,22 @@ $adminHeader = [
     <div class="admin-table-scroll" tabindex="0" role="region" aria-label="Listado de noticias">
     <table id="news-table">
         <caption class="admin-visually-hidden">Noticias administradas</caption>
-        <thead><tr><th scope="col">Título</th><th scope="col">Categoría</th><th scope="col">Estado</th><th scope="col">Publicación</th><th scope="col">Acciones</th></tr></thead>
+        <thead><tr><th scope="col">Imagen</th><th scope="col">Título</th><th scope="col">Categoría</th><th scope="col">Estado</th><th scope="col">Publicación</th><th scope="col">Acciones</th></tr></thead>
         <tbody>
             <?php if ($items === []): ?>
-                <tr><td colspan="5">No hay noticias registradas todavía.</td></tr>
+                <tr><td colspan="6">No hay noticias registradas todavía.</td></tr>
             <?php endif; ?>
             <?php foreach ($items as $item): ?>
                 <?php $statusLabels = ['draft' => 'Borrador', 'published' => 'Publicada', 'archived' => 'Archivada']; ?>
                 <tr data-admin-row data-search-text="<?= $e((string) ($item['title'] ?? '') . ' ' . ($item['category'] ?? '') . ' ' . ($item['status'] ?? '')) ?>">
+                    <td data-label="Imagen">
+                        <?php $imagePath = (string) ($item['image_path'] ?? ''); ?>
+                        <?php if (preg_match('#^private://news/[a-f0-9]{32}\.(?:jpg|png|webp)$#', $imagePath) === 1): ?>
+                            <img class="admin-thumb admin-thumb--news" src="/admin/news/media/?id=<?= $e((string) $item['id']) ?>" alt="" width="96" height="54" loading="lazy">
+                        <?php else: ?>
+                            <span class="admin-media-empty">Sin imagen</span>
+                        <?php endif; ?>
+                    </td>
                     <td data-label="Título"><?= $e((string) $item['title']) ?></td>
                     <td data-label="Categoría"><?= $e((string) $item['category']) ?></td>
                     <td data-label="Estado"><span class="status-badge status-<?= $e((string) $item['status']) ?>"><?= $e($statusLabels[(string) $item['status']] ?? (string) $item['status']) ?></span></td>

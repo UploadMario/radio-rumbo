@@ -20,10 +20,6 @@ $navItems = [
             <img class="brand-logo" src="/assets/img/radio-rumbo-wordmark-web.png" alt="Radio Rumbo" width="182" height="30">
         </a>
         <div class="header-actions">
-            <a class="header-live-link" href="/en-vivo/" aria-label="Abrir la señal en vivo">
-                <?= IconHelper::svg('broadcast', '', 18, 'header-live-icon') ?>
-                <span>En vivo</span>
-            </a>
             <button class="nav-toggle" type="button" data-nav-toggle aria-expanded="false" aria-controls="main-nav">
                 <?= IconHelper::svg('list', '', 20, 'nav-toggle-icon') ?>
                 Menú

@@ -47,5 +47,27 @@ test.describe('multimedia de equipo', () => {
     const imageUrl = await page.locator('input[name="photo_path"]').inputValue();
     expect(imageUrl).toMatch(/^\/uploads\/e2e\/team\//);
     expect((await page.request.get(imageUrl)).headers()['content-type']).toMatch(/^image\//);
+
+    await page.locator('textarea[name="bio"]').fill('Actualización sin reemplazar la fotografía.');
+    await page.locator('form.admin-form button[type="submit"]').click();
+    await expect(page).toHaveURL(/\/admin\/team\/?$/);
+    await page.goto(editUrl);
+    await expect(page.locator('input[name="photo_path"]')).toHaveValue(imageUrl);
+    await expect(page.locator('textarea[name="bio"]')).toHaveValue('Actualización sin reemplazar la fotografía.');
+
+    await page.locator('input[name="image"]').setInputFiles(fixture);
+    await page.locator('form.admin-form button[type="submit"]').click();
+    await expect(page).toHaveURL(/\/admin\/team\/?$/);
+    await page.goto(editUrl);
+    const replacementUrl = await page.locator('input[name="photo_path"]').inputValue();
+    expect(replacementUrl).toMatch(/^\/uploads\/e2e\/team\//);
+    expect(replacementUrl).not.toBe(imageUrl);
+    expect((await page.request.get(replacementUrl)).headers()['content-type']).toMatch(/^image\//);
+
+    await page.locator('input[name="remove_photo"]').check();
+    await page.locator('form.admin-form button[type="submit"]').click();
+    await expect(page).toHaveURL(/\/admin\/team\/?$/);
+    await page.goto(editUrl);
+    await expect(page.locator('input[name="photo_path"]')).toHaveValue('');
   });
 });

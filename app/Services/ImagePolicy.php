@@ -35,4 +35,9 @@ final class ImagePolicy
     {
         return new self('news', 4000, 4000, 16_000_000, 1280, 4000, 1, 1, 86, 84, true);
     }
+
+    public static function programs(): self
+    {
+        return new self('programs', 4000, 4000, 8_000_000, 900, 900, 320, 180);
+    }
 }

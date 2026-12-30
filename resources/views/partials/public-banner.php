@@ -2,36 +2,26 @@
 
 declare(strict_types=1);
 
-$bannerPosition = is_string($bannerPosition ?? null) ? $bannerPosition : 'home_middle';
 $banners = is_array($mock['active_banners'] ?? null) ? $mock['active_banners'] : [];
-$filteredBanners = array_values(array_filter(
-    $banners,
-    static fn (array $banner): bool => (string) ($banner['position'] ?? '') === $bannerPosition
-));
+$filteredBanners = array_values(array_filter($banners, static function (array $banner): bool {
+    $imagePath = trim((string) ($banner['image_path'] ?? ''));
+
+    return preg_match('#^(?:/uploads/(?:e2e/)?banners/[a-f0-9]{32}\.(?:jpg|png|webp)|/assets/[A-Za-z0-9._/-]+|https://)#i', $imagePath) === 1;
+}));
+$hasCarousel = count($filteredBanners) > 1;
 ?>
 <?php if ($filteredBanners !== []): ?>
-    <?php $hasCarousel = count($filteredBanners) > 1; ?>
-    <section class="container public-banner-zone public-banner-<?= $e($bannerPosition) ?><?= $hasCarousel ? ' public-banner-zone--carousel' : '' ?>"<?= $hasCarousel ? ' data-banner-carousel aria-label="Publicidad de Radio Rumbo"' : '' ?>>
+    <section class="container public-banner-zone<?= $hasCarousel ? ' public-banner-zone--carousel' : '' ?>"<?= $hasCarousel ? ' data-banner-carousel aria-label="Publicidad de Radio Rumbo"' : '' ?>>
         <?php if ($hasCarousel): ?><div class="splide" role="region" aria-roledescription="carrusel" aria-label="Publicidad de Radio Rumbo"><div class="splide__track"><ul class="splide__list"><?php endif; ?>
         <?php foreach ($filteredBanners as $banner): ?>
-            <?php $imagePath = (string) ($banner['image_path'] ?? ''); ?>
+            <?php
+            $imagePath = trim((string) ($banner['image_path'] ?? ''));
+            $linkUrl = trim((string) ($banner['link_url'] ?? ''));
+            $imageAlt = trim((string) ($banner['title'] ?? 'Publicidad de Radio Rumbo'));
+            ?>
             <?php if ($hasCarousel): ?><li class="splide__slide"><?php endif; ?>
             <article class="public-banner-card">
-                <?php if ($imagePath !== ''): ?>
-                    <img src="<?= $e($imagePath) ?>" width="320" height="180" alt="<?= $e((string) ($banner['title'] ?? 'Publicidad de Radio Rumbo')) ?>" loading="lazy" decoding="async" fetchpriority="low">
-                <?php else: ?>
-                    <div class="banner-placeholder" aria-hidden="true">R</div>
-                <?php endif; ?>
-                <div>
-                    <span class="section-kicker">Radio Rumbo</span>
-                    <h2><?= $e((string) $banner['title']) ?></h2>
-                    <?php if ((string) ($banner['subtitle'] ?? '') !== ''): ?>
-                        <p><?= $e((string) $banner['subtitle']) ?></p>
-                    <?php endif; ?>
-                    <?php if ((string) ($banner['link_url'] ?? '') !== ''): ?>
-                        <a class="btn btn-primary" href="<?= $e((string) $banner['link_url']) ?>" target="_blank" rel="noopener noreferrer">Ver más</a>
-                    <?php endif; ?>
-                </div>
+                <?php if ($linkUrl !== ''): ?><a class="public-banner-link" href="<?= $e($linkUrl) ?>" target="_blank" rel="noopener noreferrer"><img src="<?= $e($imagePath) ?>" width="1520" height="400" alt="<?= $e($imageAlt) ?>" loading="lazy" decoding="async"></a><?php else: ?><img src="<?= $e($imagePath) ?>" width="1520" height="400" alt="<?= $e($imageAlt) ?>" loading="lazy" decoding="async"><?php endif; ?>
             </article>
             <?php if ($hasCarousel): ?></li><?php endif; ?>
         <?php endforeach; ?>

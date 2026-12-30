@@ -51,3 +51,74 @@ button:disabled,
 .btn-primary {
   background: linear-gradient(135deg, var(--color-brand-light), var(--color-brand));
 }
+
+/* Shared action vocabulary. Legacy names remain aliases for existing views. */
+.btn-primary {
+  color: var(--color-bg);
+  border: 1px solid var(--color-brand-dark);
+  font-weight: 800;
+}
+
+.btn-secondary,
+.admin-soft {
+  color: var(--color-text-strong);
+  background: var(--color-surface-soft);
+  border: 1px solid var(--color-border-strong);
+  font-weight: 700;
+}
+
+.btn-tertiary {
+  color: var(--color-text-strong);
+  background: transparent;
+  border: 1px solid var(--color-border-strong);
+  font-weight: 700;
+}
+
+.btn-link {
+  min-block-size: var(--control-height-sm);
+  padding-inline: 0.25rem;
+  color: var(--color-brand-dark);
+  background: transparent;
+  border: 0;
+  font-weight: 800;
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.btn-icon-only {
+  inline-size: var(--control-height);
+  min-inline-size: var(--control-height);
+  padding: 0;
+}
+
+.btn-danger,
+.btn-danger-soft {
+  color: #7c1f24;
+  background: #fff0f0;
+  border: 1px solid #e3b2b5;
+  font-weight: 800;
+}
+
+.btn-primary:hover,
+.btn-secondary:hover,
+.btn-tertiary:hover,
+.admin-soft:hover {
+  background: var(--color-surface-muted);
+  border-color: var(--color-brand-dark);
+}
+
+.btn-primary:hover {
+  color: var(--color-bg);
+  background: var(--color-brand-light);
+}
+
+.admin-shell-body .btn-primary {
+  color: #17221a;
+  background: var(--color-brand);
+  border-color: var(--color-brand-dark);
+}
+
+.admin-shell-body .btn-primary:hover {
+  color: #102016;
+  background: var(--color-brand-light);
+}

@@ -52,7 +52,7 @@ test.describe('reproductor global de audio', () => {
 
   test('aplica y persiste el volumen al recargar', async ({ page }) => {
     await preparePage(page);
-    const slider = page.locator('[data-volume-slider]').last();
+    const slider = page.locator('[data-volume-slider]').first();
 
     await slider.fill('0.35');
     await expect(slider).toHaveValue('0.35');
@@ -60,7 +60,7 @@ test.describe('reproductor global de audio', () => {
     expect(await page.evaluate(() => localStorage.getItem('radioVolume'))).toBe('0.35');
 
     await page.reload({ waitUntil: 'domcontentloaded' });
-    await expect(page.locator('[data-volume-slider]').last()).toHaveValue('0.35');
+    await expect(page.locator('[data-volume-slider]').first()).toHaveValue('0.35');
     await expect(page.locator('audio[data-audio-player]').last()).toHaveJSProperty('volume', 0.35);
   });
 
@@ -95,13 +95,23 @@ test.describe('reproductor global de audio', () => {
     await expect(retry).toBeHidden();
   });
 
+  test('mantiene el reproductor compacto sin panel redundante', async ({ page }) => {
+    await preparePage(page);
+    const audio = page.locator('audio[data-audio-player]').last();
+
+    await expect(page.locator('[data-player-expand-toggle]')).toHaveCount(0);
+    await expect(page.locator('#expanded-live-player')).toHaveCount(0);
+    await expect(page.getByText('Más detalles')).toHaveCount(0);
+    await expect(audio).toHaveJSProperty('paused', true);
+  });
+
   test('mantiene controles accesibles y geometría segura en cada viewport', async ({ page }) => {
     await preparePage(page);
     const player = page.locator('.floating-player');
     const toggle = page.locator('[data-player-toggle]').last();
-    const volume = page.locator('[data-volume-slider]').last();
 
     await expect(toggle).toHaveAccessibleName(/reproducir o pausar/i);
+    const volume = page.locator('[data-volume-slider]').first();
     await expect(volume).toHaveAccessibleName(/volumen/i);
     await toggle.focus();
     await expect(toggle).toBeFocused();

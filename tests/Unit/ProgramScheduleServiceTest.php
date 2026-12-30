@@ -27,6 +27,13 @@ final class ProgramScheduleServiceTest extends TestCase
         self::assertTrue($context['current_program']['live']);
     }
 
+    public function testFeaturedScheduleStartsWithCurrentAndUpcomingPrograms(): void
+    {
+        $context = $this->service()->context($this->programs(), 'America/Lima', $this->time('2026-08-17 07:00'));
+
+        self::assertSame(['Rumbo Mañanero', 'Mediodía Local'], array_column($context['featured_schedule'], 'name'));
+    }
+
     public function testDetectsProgramBetweenBlocks(): void
     {
         $context = $this->service()->context($this->programs(), 'America/Lima', $this->time('2026-08-17 09:30'));
@@ -114,6 +121,24 @@ final class ProgramScheduleServiceTest extends TestCase
 
         self::assertCount(2, $programs);
         self::assertSame('lunes', $programs[0]['day_of_week']);
+    }
+
+    public function testCarriesProgramCoverIdentityIntoPublicSchedule(): void
+    {
+        $programs = $this->service()->programsForDay([
+            [
+                'name' => 'Rumbo Visual',
+                'host_name' => 'Cabina Radio Rumbo',
+                'day_of_week' => 'monday',
+                'start_time' => '06:00',
+                'end_time' => '09:00',
+                'cover_path' => '/uploads/programs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp',
+                'cover_alt' => 'Carátula de Rumbo Visual',
+            ],
+        ], 'lunes');
+
+        self::assertSame('/uploads/programs/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa.webp', $programs[0]['cover_path']);
+        self::assertSame('Carátula de Rumbo Visual', $programs[0]['cover_alt']);
     }
 
     public function testNormalizeScheduleDoesNotUseNextDayAsEndTime(): void

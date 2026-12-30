@@ -55,10 +55,21 @@ CREATE TABLE news (
     CONSTRAINT fk_news_updated_by FOREIGN KEY (updated_by) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
+CREATE TABLE program_profiles (
+    id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    name VARCHAR(140) NOT NULL,
+    slug VARCHAR(160) NOT NULL UNIQUE,
+    cover_path VARCHAR(255) NULL,
+    cover_alt VARCHAR(180) NULL,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 CREATE TABLE programs (
     id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     name VARCHAR(140) NOT NULL,
     slug VARCHAR(160) NOT NULL UNIQUE,
+    program_profile_id INT UNSIGNED NULL,
     description TEXT NULL,
     host_name VARCHAR(140) NULL,
     day_of_week ENUM('monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday') NOT NULL,
@@ -68,7 +79,8 @@ CREATE TABLE programs (
     is_active TINYINT(1) NOT NULL DEFAULT 1,
     display_order INT UNSIGNED NOT NULL DEFAULT 0,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    CONSTRAINT fk_programs_profile FOREIGN KEY (program_profile_id) REFERENCES program_profiles(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE podcasts (
@@ -158,6 +170,7 @@ CREATE TABLE audit_logs (
 
 CREATE INDEX idx_news_status_published_at ON news (status, published_at);
 CREATE INDEX idx_programs_active_day_time ON programs (is_active, day_of_week, start_time);
+CREATE INDEX idx_programs_profile ON programs (program_profile_id);
 CREATE INDEX idx_contact_messages_status_created ON contact_messages (status, created_at);
 CREATE INDEX idx_banners_status_dates ON banners (status, start_at, end_at);
 CREATE INDEX idx_urgent_notices_status_dates ON urgent_notices (status, start_at, end_at);

@@ -7,10 +7,19 @@ use App\Helpers\UrlHelper;
 
 $audioUrl = is_string($station['stream_audio_url'] ?? null) ? $station['stream_audio_url'] : '';
 $videoUrl = UrlHelper::httpsOrEmpty(is_string($station['live_video_widget_url'] ?? null) ? $station['live_video_widget_url'] : '');
-$nextProgram = is_array($mock['next_program'] ?? null) ? $mock['next_program'] : null;
 $programName = (string) ($currentProgram['name'] ?? 'Sin programa registrado');
 $programHost = (string) ($currentProgram['host'] ?? 'Radio Rumbo');
 $programSchedule = (string) ($currentProgram['schedule'] ?? 'Horario por confirmar');
+$programCover = (string) ($currentProgram['cover_path'] ?? '');
+$programCover = preg_match('#^/uploads/(?:e2e/)?programs/[a-f0-9]{32}\.(?:jpg|png|webp)$#', $programCover) === 1
+    ? $programCover
+    : '/assets/img/radio-rumbo-isotype-web.png';
+$programCoverAlt = (string) ($currentProgram['cover_alt'] ?? '');
+if ($programCoverAlt === '') {
+    $programCoverAlt = $programCover === '/assets/img/radio-rumbo-isotype-web.png'
+        ? 'Identidad visual de Radio Rumbo'
+        : 'Carátula de ' . $programName;
+}
 ?>
 <aside
     class="floating-player"
@@ -19,16 +28,15 @@ $programSchedule = (string) ($currentProgram['schedule'] ?? 'Horario por confirm
     data-program-name="<?= $e($programName) ?>"
     data-program-host="<?= $e($programHost) ?>"
     data-program-schedule="<?= $e($programSchedule) ?>"
+    data-program-cover="<?= $e($programCover) ?>"
+    data-program-cover-alt="<?= $e($programCoverAlt) ?>"
 >
     <div class="player-station" aria-label="Programa en vivo">
-        <img class="player-logo" src="/assets/img/radio-rumbo-isotype-web.png" alt="" width="52" height="52">
+        <img class="player-logo" data-player-art src="<?= $e($programCover) ?>" alt="<?= $e($programCoverAlt) ?>" width="56" height="56">
         <div class="player-copy" aria-live="polite">
             <span class="player-live-badge" data-audio-status-label aria-live="polite">Señal disponible</span>
             <strong data-player-program><?= $e($programName) ?></strong>
             <small><span data-player-host><?= $e($programHost) ?></span> - <span data-player-schedule><?= $e($programSchedule) ?></span></small>
-            <?php if ($nextProgram !== null): ?>
-                <small class="player-next">Luego: <?= $e((string) ($nextProgram['name'] ?? 'Próximo bloque')) ?></small>
-            <?php endif; ?>
         </div>
     </div>
 
@@ -89,7 +97,7 @@ $programSchedule = (string) ($currentProgram['schedule'] ?? 'Horario por confirm
                 <span class="live-status-badge"><span aria-hidden="true">●</span> EN VIVO</span>
                 <strong>Cabina en vivo</strong>
             </div>
-            <button type="button" data-video-dock-close aria-label="Cerrar video en vivo">Cerrar</button>
+            <button type="button" class="mini-live-video__close" data-video-dock-close aria-label="Cerrar video en vivo"><?= IconHelper::svg('x', '', 20, 'mini-live-video__close-icon') ?></button>
         </div>
         <div class="mini-live-video__frame">
             <iframe

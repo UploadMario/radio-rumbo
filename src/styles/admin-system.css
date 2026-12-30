@@ -363,24 +363,6 @@ td {
   box-shadow: none;
 }
 
-.admin-media-current {
-  display: grid;
-  gap: 8px;
-  padding: 12px;
-  border: 1px solid #d5dfd4;
-  border-radius: 10px;
-  background: #f7faf6;
-}
-
-.admin-media-current img {
-  display: block;
-  width: min(100%, 320px);
-  max-height: 220px;
-  object-fit: contain;
-  border-radius: 8px;
-  background: #e8eee7;
-}
-
 .admin-form input::placeholder,
 .admin-form textarea::placeholder,
 .login-card input::placeholder {
@@ -545,4 +527,27 @@ td {
   .admin-sidebar {
     transition: none;
   }
+}
+
+.admin-banner-preview {
+  display: grid;
+  gap: var(--space-3);
+  margin-block-end: var(--space-5);
+  padding: var(--space-4);
+  background: var(--color-surface-soft);
+  border: 1px solid var(--color-admin-line);
+  border-radius: var(--radius-lg);
+}
+
+.admin-banner-preview .splide__track {
+  overflow: hidden;
+  border-radius: var(--radius-md);
+}
+
+.admin-banner-preview img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 1520 / 400;
+  object-fit: contain;
+  background: var(--color-surface-muted);
 }

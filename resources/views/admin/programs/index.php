@@ -44,12 +44,20 @@ $adminHeader = [
     <div class="admin-table-scroll" tabindex="0" role="region" aria-label="Listado de programación">
     <table id="program-table">
         <caption class="admin-visually-hidden">Programas de la parrilla semanal</caption>
-        <thead><tr><th scope="col">Programa</th><th scope="col">Día</th><th scope="col">Horario</th><th scope="col">Conductor</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
+        <thead><tr><th scope="col">Imagen</th><th scope="col">Programa</th><th scope="col">Día</th><th scope="col">Horario</th><th scope="col">Conductor</th><th scope="col">Estado</th><th scope="col">Acciones</th></tr></thead>
         <tbody>
-            <?php if ($items === []): ?><tr><td colspan="6">No hay programas registrados todavia.</td></tr><?php endif; ?>
+            <?php if ($items === []): ?><tr><td colspan="7">No hay programas registrados todavia.</td></tr><?php endif; ?>
             <?php foreach ($items as $item): ?>
                 <?php $dayLabel = $dayLabels[(string) $item['day_of_week']] ?? (string) $item['day_of_week']; $isActive = ((int) $item['is_active']) === 1; ?>
                 <tr data-admin-row data-filter-day="<?= $e((string) $item['day_of_week']) ?>" data-filter-status="<?= $isActive ? 'active' : 'inactive' ?>" data-search-text="<?= $e((string) ($item['name'] ?? '') . ' ' . $dayLabel . ' ' . ($item['host_name'] ?? '') . ' ' . ($isActive ? 'Activo' : 'Inactivo')) ?>">
+                    <td data-label="Imagen">
+                        <?php $cover = (string) ($item['cover_path'] ?? ''); ?>
+                        <?php if (preg_match('#^/uploads/(?:e2e/)?programs/[a-f0-9]{32}\.(?:jpg|png|webp)$#', $cover) === 1): ?>
+                            <img class="admin-thumb" src="<?= $e($cover) ?>" alt="" width="64" height="48" loading="lazy">
+                        <?php else: ?>
+                            <span class="admin-media-empty">Logo</span>
+                        <?php endif; ?>
+                    </td>
                     <td data-label="Programa"><?= $e((string) $item['name']) ?></td>
                     <td data-label="Día"><?= $e($dayLabel) ?></td>
                     <td data-label="Horario"><?= $e(substr((string) $item['start_time'], 0, 5)) ?> – <?= $e(substr((string) $item['end_time'], 0, 5)) ?></td>

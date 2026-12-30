@@ -2,6 +2,7 @@ import { defineConfig } from 'vite';
 
 export default defineConfig({
   publicDir: false,
+  base: '/assets/dist/',
   build: {
     outDir: 'public/assets/dist',
     emptyOutDir: true,

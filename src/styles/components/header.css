@@ -13,6 +13,7 @@
 }
 
 .site-header .header-inner {
+  position: relative;
   min-height: 74px;
 }
 
@@ -50,4 +51,29 @@
 .main-nav .is-active::after {
   opacity: 0.55;
   transform: scaleX(1);
+}
+
+@media (max-width: 960px) {
+  .site-header .header-inner {
+    align-items: center;
+  }
+
+  .main-nav {
+    inset-block-start: 100%;
+    max-block-size: calc(100dvh - 96px);
+    background: var(--color-bg);
+    box-shadow: var(--shadow-md);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .main-nav a {
+    min-block-size: 48px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .main-nav a::after {
+    transition: none;
+  }
 }

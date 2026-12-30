@@ -25,17 +25,12 @@
   border-color: var(--color-brand-dark);
 }
 
-.public-banner-card img,
-.public-banner-card .banner-placeholder {
-  aspect-ratio: 16 / 9;
-}
-
 .news-card:hover,
 .service-card:hover,
 .person-card:hover,
 .public-banner-card:hover {
   border-color: rgba(145, 200, 45, 0.32);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-sm);
 }
 
 .news-card:focus-within,
@@ -43,21 +38,7 @@
 .person-card:focus-within,
 .public-banner-card:focus-within {
   border-color: rgba(145, 200, 45, 0.52);
-  box-shadow: var(--shadow-lg), 0 0 0 3px rgba(145, 200, 45, 0.18);
-}
-
-@media (max-width: 620px) {
-  .public-banner-card {
-    grid-template-columns: 1fr;
-    align-items: stretch;
-  }
-
-  .public-banner-card img,
-  .public-banner-card .banner-placeholder {
-    width: 100%;
-    height: auto;
-    aspect-ratio: 16 / 9;
-  }
+  box-shadow: var(--shadow-sm), 0 0 0 3px rgba(145, 200, 45, 0.18);
 }
 
 @media (prefers-reduced-motion: reduce) {

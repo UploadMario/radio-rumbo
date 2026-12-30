@@ -19,6 +19,37 @@
   font-size: clamp(1.8rem, 4vw, 3.1rem);
 }
 
+.news-page .news-card {
+  display: grid;
+  align-content: start;
+  gap: var(--space-2);
+}
+
+.news-card__meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem .75rem;
+  align-items: center;
+}
+
+.news-card__meta span {
+  color: var(--color-brand-dark);
+  font-size: var(--font-size-xs);
+  font-weight: 900;
+  letter-spacing: .08em;
+  text-transform: uppercase;
+}
+
+.news-card__meta time {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.news-page .news-card .btn {
+  justify-self: start;
+  margin-top: var(--space-2);
+}
+
 @media (max-width: 760px) {
   .news-page .editorial-news-grid {
     grid-template-columns: 1fr;

@@ -24,7 +24,6 @@ $publicBio = static function (string $bio): string {
 };
 ?>
 <section class="page-title container">
-    <span class="section-kicker">Voces de la radio</span>
     <h1>Nuestro equipo</h1>
     <p>Conoce a las voces y áreas que hacen posible la señal de Radio Rumbo.</p>
 </section>

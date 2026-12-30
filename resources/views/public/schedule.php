@@ -11,7 +11,6 @@ $todayKey = is_string($todayKey ?? null) ? $todayKey : $selectedDay;
 $now = (new DateTimeImmutable('now', new DateTimeZone('America/Lima')))->format('H:i');
 ?>
 <section class="page-title container schedule-page-title">
-    <span class="section-kicker">Parrilla radial</span>
     <h1>Programación</h1>
     <p>Consulta los programas, horarios y voces que acompañan la señal de Radio Rumbo.</p>
     <div class="schedule-global-actions">
@@ -50,8 +49,15 @@ $now = (new DateTimeImmutable('now', new DateTimeZone('America/Lima')))->format(
             $isLive = $selectedDay === $todayKey
                 && (string) $program['start_time'] <= $now
                 && (string) $program['end_time'] > $now;
+            $coverPath = (string) ($program['cover_path'] ?? '');
+            $coverPath = preg_match('#^/uploads/(?:e2e/)?programs/[a-f0-9]{32}\.(?:jpg|png|webp)$#', $coverPath) === 1
+                ? $coverPath
+                : '/assets/img/radio-rumbo-isotype-web.png';
+            $programName = (string) ($program['name'] ?? 'Programa de Radio Rumbo');
+            $coverAlt = trim((string) ($program['cover_alt'] ?? '')) ?: 'Carátula de ' . $programName;
             ?>
             <article class="<?= $isLive ? 'is-live' : '' ?>">
+                <img class="schedule-cover" src="<?= $e($coverPath) ?>" alt="<?= $e($coverAlt) ?>" width="96" height="96" loading="lazy" decoding="async">
                 <time>
                     <?= IconHelper::svg('clock', '', 18, 'schedule-time-icon') ?>
                     <span><?= $e(substr((string) $program['start_time'], 0, 5)) ?></span>
